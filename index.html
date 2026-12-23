@@ -396,7 +396,7 @@ function think(raw){
   if(is(/ (interview|invited|confirm|confirmed|coming|attend) /))return{say:[ivId(p)],act:go()};
   if(is(/ (form|application) /))return{say:[p.form?'say_8':'say_9'],act:go()};
   if(is(/ (reply|replied|say|said|answer|message|wrote|write) /))return{say:['say_34'],act:go()};
-  if(is(/ (experience|qualification|education|degree|study|studied|school|university|worked|work|why|think|should|suitable|speak|language|transport|start|notice|live|stay|age|old|married|like|opinion|because) /))return null;
+  if(T.pc&&is(/ (weak|weakness|weaknesses|strength|strengths|pros|cons|fit|concern|concerns|analysis|risk) /)||is(/ (experience|qualification|education|degree|study|studied|school|university|worked|work|why|think|should|suitable|speak|language|transport|start|notice|live|stay|age|old|married|like|opinion|because) /))return null;
   var l=['say_2',{yes:'say_5',no:'say_6',maybe:'say_7'}[p.st]].filter(Boolean);if(p.st!=='no'){l.push(p.form?'say_8':'say_9');if(grade(p))l.push(gid(p));if(sal(p))l.push(sal(p))}
   if(D.decisions.some(function(d){return d.key===k&&/^open/i.test(d.status)}))l.push('say_33');return{say:l,act:go()}}
  if(is(/ (thank|thanks|thank you|well done|good job) /)&&s.length<40)return{say:['say_18']};
