@@ -351,7 +351,12 @@ function speak(ids,done){ids=ids.filter(function(i){return TEXT[i]});hush();var 
   ids.forEach(function(id){var a=ctx&&V.clips[id],len=a?a.duration:2.2;if(a){var s=ctx.createBufferSource();s.buffer=a;s.connect(V.an);s.start(at);V.src.push(s)}
    setTimeout(function(){if(me===V.run)words(line(id))},(at-t0)*1000);at+=len+.32});
   setTimeout(function(){if(me===V.run){V.on=false;status();words(ids.map(line).join(' '));if(done)done()}},Math.max(300,(at-t0)*1000))})}
-function brief(conv){wake();stopHear();if(V.on){hush();return}closeAns();words('One moment');speak(briefIds(),conv?listenAgain:null)}
+/* on a candidate's page she briefs that resume; if it has no recorded briefing she reads what the page knows */
+function briefPerson(p,then){var rest=[p.st==='maybe'?'say_7':p.st==='yes'?'say_5':''].concat(p.form?['say_8']:p.st==='no'?[]:['say_9'],p.st==='no'?['say_6']:[ivId(p)],D.decisions.some(function(d){return d.key===p.key&&/^open/i.test(d.status)})?['say_33']:[]).filter(Boolean),k=p.key,me=T.busy=Date.now();
+ FACE.state.think=1;status();var go=function(b){if(me!==T.busy)return;T.busy=0;FACE.state.think=0;if(view!==k)return status();if(b&&b.text)speakMp3(b.mp3,b.text,function(){speak(rest,then)});else speak([p.id?'say_2':'say_23',gid(p)].concat(rest),then)};
+ (briefs[k]?Promise.resolve(briefs[k]):call('getBrief',token,k)).then(function(b){if(b)briefs[k]=b;go(b)}).catch(function(e){if(!fail(e))go()})}
+var briefs={};
+function brief(conv){wake();stopHear();if(V.on){hush();return}closeAns();words('One moment');var p=view&&D.people.filter(function(x){return x.key===view})[0];if(p)return briefPerson(p,conv?listenAgain:null);speak(briefIds(),conv?listenAgain:null)}
 function open_(){return D.decisions.filter(function(d){return /^open/i.test(d.status)&&!/^discuss/i.test(d.answer)})}
 
 /* ---------- talking with Sarah ----------
@@ -388,6 +393,7 @@ function think(raw){
    return{say:['say_29'].concat(x&&z?[Number(x.s)===Number(z.s)?'cmp_0':Number(x.s)>Number(z.s)?'cmp_1':'cmp_2']:[]),title:'Side by side',body:el('div',{cls:'duo'},[a,b].map(function(c){var g=grade(c);return el('div',{},g?gauge(g):null,btn(c.name,function(){openPerson(c.key)},'who'),el('dl',{},[['Status',stage(c)[0]],['Came from',tag((c.src||[]).join(', ')||c.via)],['Form',c.form?'In':'Not in yet'],['Asks for',c.form&&c.form.salary?'RM'+c.form.salary:'Not stated'],['Grade from',g?g.by:'-']].map(function(f){return el('div',{},el('dt',{},f[0]),el('dd',{},f[1]))})))}))}}
   if(hit[1]&&hit[1].s>hit[0].s*.93&&hit[1].at===hit[0].at&&hit[0].s<2||hit[0].s<.7)return{say:['say_14'],title:'Which one?',body:rowsOf(hit.filter(function(h){return h.s>hit[0].s*.93||hit[0].s<.7}).map(function(h){return h.p}))}}
  else if(T.last&&is(/ (her|his|him|she|he|their|them|this candidate|that candidate|this person|that person|this one|the resume|the salary|the grade) /)&&!is(/ (who|how many|everyone|list) /))p=D.people.filter(function(x){return x.name===T.last})[0];
+ if(p&&is(/ (breif|brief|briefing|summary|summarize|summarise|overview|tell me about|tell me more|what do you think) /))return{person:p.key};
  if(p){T.last=p.name;var k=p.key,go=function(w){return function(){if(view!==k)openPerson(k,true);if(w)T.want=k}};
   if(is(/ (resume|cv|curriculum) /))return{say:[p.id?'say_3':'say_23'],act:go(p.id)};
   if(is(/ (salary|pay|money|asking|asks|expect|expects|expected|expectation|ringgit) /))return{say:[p.st==='maybe'?'say_7':sal(p)||'say_34'].concat(sal(p)&&p.st==='maybe'?[sal(p)]:[]),act:go()};
@@ -430,12 +436,13 @@ function openAns(title,body,note){closeAns(true);var c=FACE.canvas.getBoundingCl
 function reply(r){
  T.busy=0;FACE.state.think=0;
  if(r.stop){T.conv=false;hush();closeAns();words('');return}if(r.brief){T.after=listenAgain;brief(true);return}
+ if(r.person){closeAns();T.busy=0;if(view!==r.person)openPerson(r.person,true);var q=D.people.filter(function(x){return x.key===r.person})[0];T.last=q.name;hush();words('One moment');return briefPerson(q,listenAgain)}
  if(r.end)T.conv=false;
  if(r.act){closeAns(true);r.act();words('')}else if(r.filter&&!r.body){closeAns(true);setFilter(r.filter)}
  if(r.body)openAns(r.title,r.body,r.note);else if(!r.act)closeAns();
  if(r.lock){var t=document.querySelector(r.lock);if(t)FX.lock(t)}
  if(r.mp3!=null)speakMp3(r.mp3,r.text,listenAgain);else speak(r.say,listenAgain)}
-function askSarah(q){q=String(q||'').trim();if(!q||!D)return;stopHear();wake();hush();heard(q);var r=think(q);if(r&&T.pc===2&&!r.stop&&!r.end&&!r.act&&!r.brief&&q.split(/\s+/).length>5)r=null; /* a full sentence deserves the full brain; short questions stay instant */
+function askSarah(q){q=String(q||'').trim();if(!q||!D)return;stopHear();wake();hush();heard(q);var r=think(q);if(r&&T.pc===2&&!r.stop&&!r.end&&!r.act&&!r.brief&&!r.person&&q.split(/\s+/).length>5)r=null; /* a full sentence deserves the full brain; short questions stay instant */
  if(r)return reply(r);
  var me=T.busy=Date.now();FACE.state.think=1;closeAns();status();
  speak(['say_16'],function(){if(T.busy===me)FX.mode('think')}); /* she speaks at once, while the answer is on its way */
@@ -487,7 +494,7 @@ function dockEl(mini){
    el('div',{cls:'dk'},el('b',{},'Sarah'),el('span',{id:'st'},'HR manager, online'),el('p',{id:'heard',cls:'mute'}),el('p',{id:'brief',cls:'brief','aria-live':'polite'},said||'Ask me anything about hiring.')),
    el('div',{cls:'dbtn'},btn('Talk to Sarah',talkTo,'btn go',{id:'mic'}),btn('Brief me',function(){brief()},'btn',{id:'talk'})),f,
    btn('Spoken alerts: off',function(e){wake();V.alerts=!V.alerts;e.currentTarget.textContent='Spoken alerts: '+(V.alerts?'on':'off');e.currentTarget.setAttribute('aria-pressed',String(V.alerts))},'lnk',{id:'alr','aria-pressed':'false'}))}
- dock.className='dock'+(mini?' mini':'');var s=dock.querySelector('.stage');if(FACE.canvas.parentNode!==s)s.appendChild(FACE.canvas);FX.attach(FACE.canvas);return dock}
+ var tb=dock.querySelector('#talk');tb.textContent=mini?'Brief me on this resume':'Brief me';dock.className='dock'+(mini?' mini':'');var s=dock.querySelector('.stage');if(FACE.canvas.parentNode!==s)s.appendChild(FACE.canvas);FX.attach(FACE.canvas);return dock}
 document.addEventListener('keydown',function(e){if(e.key==='Escape')closeAns()});
 
 var draft={},srcf='';
@@ -567,9 +574,9 @@ function draw(k){var box=document.getElementById('cv'),r=cv[k];if(!box||!r||!r.p
 /* ---------- moving between screens (phone back button works too) ---------- */
 try{history.scrollRestoration='manual'}catch(e){}
 var H=(window.google&&google.script&&google.script.history)||null;
-function openPerson(k,byVoice){if(view===null)scrollY0=window.scrollY;if(!byVoice){hush();closeAns()}var who=D.people.filter(function(p){return p.key===k})[0];if(who)T.last=who.name;view=k;zoom=1;loadPerson(k);render();window.scrollTo(0,0);if(H)H.push({k:k},{},'');else history.pushState({k:k},'')}
+function openPerson(k,byVoice){if(view===null)scrollY0=window.scrollY;if(!byVoice){hush();closeAns();words('Tap Brief me and I will tell you about this resume.')}var who=D.people.filter(function(p){return p.key===k})[0];if(who)T.last=who.name;view=k;zoom=1;loadPerson(k);render();window.scrollTo(0,0);if(H)H.push({k:k},{},'');else history.pushState({k:k},'')}
 function back(){if(H){H.push({k:null},{},'');show(null)}else history.back()}
-function show(k){if(!D||view==='lock')return;if(view===k)return;hush();closeAns();view=k;if(k)loadPerson(k);render();window.scrollTo(0,k?0:scrollY0)}
+function show(k){if(!D||view==='lock')return;if(view===k)return;hush();closeAns();view=k;if(k){loadPerson(k);words('Tap Brief me and I will tell you about this resume.')}else words('Ask me anything about hiring.');render();window.scrollTo(0,k?0:scrollY0)}
 function onState(e){var s=e&&e.state;show(s&&s.k||null)}
 if(H)H.setChangeHandler(onState);else window.addEventListener('popstate',onState);
 
