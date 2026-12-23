@@ -317,14 +317,13 @@ function last(p){return Math.max(p.at||0,p.form?p.form.at:0)}
 function holoRings(){var o=function(r,w,d,c,col){return svg('circle',{cx:170,cy:170,r:r,fill:'none',stroke:col||'#1b86a8','stroke-width':w,'stroke-dasharray':d,class:c})};
  return svg('svg',{viewBox:'0 0 340 340',class:'rx','aria-hidden':'true'},o(166,4,'1.6 5.35','spin'),o(156,2.5,'250 60 90 90','spin b','#62d8f7'),o(149,1,'8 6','spin'),o(141,6,'2 20','spin b','#2b5a72'))}
 function holo(){return el('div',{cls:'holo'},holoRings(),FACE.canvas)}
-function door(){return holo()}
 function lockView(setup,msg){
  view='lock';var err=el('p',{cls:'err',role:'alert'},msg||''),inp=el('input',{type:'password',id:'pc',autocomplete:setup?'new-password':'current-password',required:true,minlength:setup?6:null});
  var go=el('button',{type:'submit',cls:'btn go',style:'text-align:center'},setup?'Save passcode':'Open dashboard');
  var f=el('form',{on:{submit:function(e){e.preventDefault();err.textContent='';go.disabled=true;go.textContent='Checking';
   call(setup?'setPasscode':'login',inp.value,door()).then(function(r){if(!r.ok)throw new Error(r.msg);token=r.token;store.set(token);boot()}).catch(function(x){go.disabled=false;go.textContent=setup?'Save passcode':'Open dashboard';err.textContent=x.message;inp.value='';inp.focus()})}}},
   el('label',{for:'pc'},setup?'Choose a passcode (6 characters or more)':'Enter your passcode'),inp,go,err);
- app.replaceChildren(el('div',{cls:'lock'},door(),el('h1',{},'PBG HR Live'),f));inp.focus()}
+ app.replaceChildren(el('div',{cls:'lock'},holo(),el('h1',{},'PBG HR Live'),f));inp.focus()}
 
 /* ---------- home ---------- */
 function topBar(){return el('header',{cls:'top',id:'top'},el('img',{src:LOGO,alt:'PBG'}),el('b',{},'HR Live'),el('div',{cls:'live',id:'live'},el('i',{cls:'dot'}),el('span',{id:'ago'}),el('span',{cls:'t',id:'clk'})),btn('Lock',function(){T.conv=false;stopHear();hush();closeAns(true);T.booted=false;call('logout',token);token='';store.set('');D=null;rev='';lockView(false)}))}
@@ -594,8 +593,8 @@ function take(r,force){okAt=Date.now();skew=r.now-okAt;T.pc=r.pc;if(r.rev===rev&
  if(msg.length&&V.alerts&&!V.on&&was)speak(['new_'+(d.people.filter(function(p){return p.form}).length>was.people.filter(function(p){return p.form}).length?1:0)]);
  if(msg.length){FACE.hit();var fc=FACE.canvas.getBoundingClientRect();FX.burst(fc.left+fc.width/2,fc.top+fc.height/2,fc.width*.8,8);setTimeout(function(){FX.lock(document.querySelector('.card.new'))},400)}if(msg.length)toast('Just in: '+msg.slice(0,2).join(', ')+(msg.length>2?' and '+(msg.length-2)+' more':''))}
 function poll(){if(!token||!D||polling||document.hidden)return;polling=true;call('getData',token).then(function(r){take(r)}).catch(fail).then(function(){polling=false})}
-function boot(){app.replaceChildren(el('div',{cls:'lock'},door(),el('p',{cls:'mute'},'Loading live data')));
- call('getData',token).then(function(r){view=null;take(r,true)}).catch(function(e){if(!fail(e))app.replaceChildren(el('div',{cls:'lock'},door(),el('p',{},'The live data did not load.'),btn('Try again',boot,'btn go')))})}
+function boot(){app.replaceChildren(el('div',{cls:'lock'},holo(),el('p',{cls:'mute'},'Loading live data')));
+ call('getData',token).then(function(r){view=null;take(r,true)}).catch(function(e){if(!fail(e))app.replaceChildren(el('div',{cls:'lock'},holo(),el('p',{},'The live data did not load.'),btn('Try again',boot,'btn go')))})}
 setInterval(tick,1000);setInterval(poll,20000);document.addEventListener('visibilitychange',poll);
 var rz;window.addEventListener('resize',function(){clearTimeout(rz);var w=window.innerWidth;if(w!==rz0){rz0=w;rz=setTimeout(function(){if(view&&view!=='lock')draw(view)},250)}});var rz0=window.innerWidth;
 token=store.get();
