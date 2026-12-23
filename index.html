@@ -538,7 +538,7 @@ var extra={},cv={},zoom=1;
 function facts(title,l){return l&&l.length?el('div',{cls:'pane'},el('h2',{},title),el('dl',{},l.map(function(f){return el('div',{},el('dt',{},f[0]),el('dd',{},f[1]))}))):null}
 function bullets(t,l,c){return l&&l.length?el('div',{cls:'an '+c},el('h3',{},t),el('ul',{},l.map(function(x){return el('li',{},x)}))):null}
 function analysis(a){return a?el('div',{cls:'pane'},el('h2',{},'Fit for our HR Executive job'),el('p',{cls:'fit'},a.fit),el('p',{},a.sum),bullets('Strengths',a.good,'g'),bullets('Weak points to check at the interview',a.check,'w'),bullets('Questions to ask',a.ask,'q'),
- el('p',{cls:'mute',style:'margin-top:14px;font-size:15px'},'Sarah read the resume and application form on '+a.on+'. This is only what is written there, not proof of how a person works. You make the final decision.')):null}
+ el('p',{cls:'mute',style:'margin-top:14px;font-size:15px'},'Sarah read the resume, the JobStreet profile and the application form on '+a.on+'. This is only what is written there, not proof of how a person works. You make the final decision.')):null}
 function gauge(g){var c=2*Math.PI*40,v=Math.max(0,Math.min(100,Number(g.s)||0))/100;return svg('svg',{viewBox:'0 0 100 100',class:'gauge',role:'img','aria-label':'Grade '+g.g+', score '+g.s},svg('circle',{cx:50,cy:50,r:40,fill:'none',stroke:'#12303f','stroke-width':7}),svg('circle',{cx:50,cy:50,r:40,fill:'none',stroke:g.g==='A'?'#5fe3a4':'#62d8f7','stroke-width':7,'stroke-linecap':'round','stroke-dasharray':c*v+' '+c,transform:'rotate(-90 50 50)'}),svg('text',{x:50,y:55},g.g),svg('text',{x:50,y:70,class:'s'},g.s))}
 function person(p){
  var g=grade(p),s=stage(p),x=extra[p.key],ds=D.decisions.filter(function(d){return d.key===p.key});
