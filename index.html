@@ -311,7 +311,7 @@ function invited(p){return !!p.iv&&!/^not invited/i.test(p.iv.status)}
 function confirmed(p){return !!p.iv&&/^confirmed/i.test(p.iv.status)}
 var STEP={replied:['Replied',function(p){return p.wa}],yes:['Said yes',function(p){return p.st==='yes'}],form:['Filled the form',function(p){return !!p.form}],invited:['Invited to interview',invited],confirmed:['Confirmed for interview',confirmed],hired:['Hired',function(p){return !!p.iv&&/^hired/i.test(p.iv.result)}]};
 var CHIP={yes:'Said yes',form:'Form in',maybe:'Salary question',invited:'Invited',confirmed:'Confirmed',noform:'No form yet',no:'Said no',all:'Everyone'};
-function test(f){return f==='all'?function(){return true}:f==='noform'?function(p){return invited(p)&&!p.form}:STEP[f]?STEP[f][1]:function(p){return p.st===f}}
+function test(f){return f==='all'?function(){return true}:f==='noform'?function(p){return invited(p)&&!p.form&&!/^cannot/i.test(p.iv.status)}:STEP[f]?STEP[f][1]:function(p){return p.st===f}}
 function n(f){return D.people.filter(test(f)).length}
 function stage(p){if(STEP.hired[1](p))return['Hired','form'];if(invited(p))return[p.iv.status,'form'];if(p.form)return['Form in','form'];return{yes:['Said yes','yes'],maybe:['Salary question','maybe'],no:['Said no','no']}[p.st]||['Replied','other']}
 function grade(p){return p.form&&p.form.grade?{g:p.form.grade,s:p.form.score,by:'Application form'}:p.js&&p.js.grade?{g:p.js.grade,s:p.js.score,by:'JobStreet profile'}:null}
