@@ -533,7 +533,8 @@ function home(){
  var asks=D.decisions.filter(function(d){return /^open/i.test(d.status)||d.answer}),o=open_().length,iv=D.interview;
  var stat=function(re){return D.people.filter(function(p){return p.iv&&re.test(p.iv.status)}).length};
  var events=[];D.people.forEach(function(p){if(p.wa)events.push([p.at,p.name,{yes:'said yes',no:'said no',maybe:'asked about salary'}[p.st]||'replied']);if(p.form)events.push([p.form.at,p.name,'sent the application form']);if(p.asked)events.push([0,p.name,'message sent'])});
- events=events.filter(function(e){return e[0]}).sort(function(a,b){return b[0]-a[0]}).slice(0,8);
+ (D.log||[]).forEach(function(r){events.push([r.at,'Sarah',r.what])});
+ events=events.filter(function(e){return e[0]}).sort(function(a,b){return b[0]-a[0]}).slice(0,12);
  var top=Math.max(1,n('replied')),go=function(k){return function(){setFilter(k);FX.lock(document.getElementById('people'));if(window.innerWidth<760)document.getElementById('people').scrollIntoView({behavior:'smooth'})}};
  return[topBar(),el('div',{cls:'home'+(T.booted?'':' boot')},
   el('section',{cls:'col c1'},dockEl(),
