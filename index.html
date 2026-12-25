@@ -528,6 +528,7 @@ function setFilter(f){filter=f;q='';srcf='';render()}
 function sources(){var l=D.people.filter(test(filter)),k=['PBG 1','PBG 2','Email','Application form'].map(function(x){return[x,l.filter(function(p){return (p.src||[]).indexOf(x)>=0}).length]}).filter(function(x){return x[1]||x[0]===srcf});
  return k.length?el('div',{cls:'from',role:'group','aria-label':'Came from'},el('span',{cls:'mute'},'Came from'),[['',l.length]].concat(k).map(function(x){return btn(tag(x[0]||'All')+': '+x[1],function(){srcf=x[0];render()},'',{'aria-pressed':String(srcf===x[0])})})):null}
 
+function second(){var l=D.people.filter(function(p){return p.iv&&/^cannot/i.test(p.iv.status)});return l.length?[el('p',{cls:'coming second'},el('b',{},'Second session: '),l.map(function(p){return p.name+(p.iv.note?' ('+p.iv.note+')':'')}).join(', '))]:[]}
 function home(){
  var list=el('div',{cls:'list'}),find=el('input',{cls:'find',id:'find',type:'search',placeholder:'Search a name','aria-label':'Search a name',on:{input:function(){q=find.value;listInto(list)}}});find.value=q;listInto(list);
  var asks=D.decisions.filter(function(d){return /^open/i.test(d.status)||d.answer}),o=open_().length,iv=D.interview;
@@ -538,7 +539,7 @@ function home(){
  var top=Math.max(1,n('replied')),go=function(k){return function(){setFilter(k);FX.lock(document.getElementById('people'));if(window.innerWidth<760)document.getElementById('people').scrollIntoView({behavior:'smooth'})}};
  return[topBar(),el('div',{cls:'home'+(T.booted?'':' boot')},
   el('section',{cls:'col c1'},dockEl(),
-   el('div',{cls:'pane pi'},el('h2',{},'Next interview'),iv.at?[el('p',{cls:'count',id:'cd'}),el('p',{},iv.title),el('p',{cls:'mute'},iv.place),el('p',{style:'margin-top:8px'},stat(/^confirmed/i)+' confirmed, '+stat(/^invited/i)+' waiting to reply, '+stat(/^not invited/i)+' to invite'),n('confirmed')?el('p',{cls:'coming'},el('b',{},'Coming: '),D.people.filter(confirmed).map(function(p){return p.name}).join(', ')):null]:el('p',{cls:'mute',style:'margin-top:8px'},'No interview is scheduled.'))),
+   el('div',{cls:'pane pi'},el('h2',{},'Next interview'),iv.at?[el('p',{cls:'count',id:'cd'}),el('p',{},iv.title),el('p',{cls:'mute'},iv.place),el('p',{style:'margin-top:8px'},stat(/^confirmed/i)+' confirmed, '+stat(/^invited/i)+' waiting to reply, '+stat(/^not invited/i)+' to invite'),n('confirmed')?el('p',{cls:'coming'},el('b',{},'Coming: '),D.people.filter(confirmed).map(function(p){return p.name}).join(', ')):null].concat(second()):el('p',{cls:'mute',style:'margin-top:8px'},'No interview is scheduled.'))),
   el('section',{cls:'col c2'},
    el('div',{cls:'strip',role:'group','aria-label':'Hiring steps'},Object.keys(STEP).map(function(k){return btn([el('span',{},STEP[k][0]),el('b',{},n(k)),el('i',{style:'width:'+Math.round(Math.min(1,n(k)/top)*100)+'%'})],go(k),'',{'aria-pressed':String(filter===k)})})),
    el('div',{cls:'pane pp',id:'people',style:'scroll-margin-top:76px'},el('div',{cls:'row'},el('h2',{style:'margin-right:auto'},'Candidates'),el('span',{cls:'mute',style:'font-size:14px'},D.emailed+' also emailed')),el('div',{cls:'chips',role:'group','aria-label':'Filter'},Object.keys(CHIP).map(function(k){return btn(CHIP[k]+' '+n(k),function(){setFilter(k)},'',{'aria-pressed':String(filter===k&&!q)})})),q?null:sources(),find,list)),
