@@ -676,7 +676,11 @@ var FAM=/^(tan|lim|lee|ng|ong|wong|goh|chua|chan|koh|teo|teoh|ang|yeo|tay|ho|low
 function short(p){var w=p.name.split(/\s+/).filter(function(x){return x&&!/^(bin|binti|bte|a\/l|a\/p|al|ap)$/i.test(x)});if(w.length>2&&FAM.test(w[0]))return w.slice(1,3).join(' ');return w.length>1&&(GENERIC.test(w[0].toLowerCase())||FAM.test(w[0]))?w[1]:w[0]||p.name}
 function ini(p){var s=short(p).split(' '),w=p.name.split(/\s+/);return ((s[0]||'?')[0]+((s[1]||w[w.length-1]||'')[0]||'')).toUpperCase()}
 var PH={};
-function loadPhotos(){if(!loadPhotos.on){loadPhotos.on=1;call('getPhotos',token).then(function(x){PH=x||{};if(D&&view!=='lock')render(true)}).catch(function(){loadPhotos.on=0})}}
+function loadPhotos(){var v='v'+(D.ph||'');if(loadPhotos.on===v)return;loadPhotos.on=v;call('getPhotos',token).then(function(x){PH=x||{};if(D&&view!=='lock')render(true)}).catch(function(){loadPhotos.on=''})} /* again when a new photo came in */
+/* a page that stays open takes the new version by itself: only on the first screen, when nobody is typing or listening */
+var BUILD='d46a589ab85f';function newer(){if(document.hidden||!token||!D||view||V.on||!store.get())return;var a=document.activeElement;if(a&&/^(INPUT|TEXTAREA)$/.test(a.tagName))return;
+ fetch('ver.txt?'+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():''}).then(function(t){t=t.trim();if(!/^[0-9a-f]{12}$/.test(t)||t===BUILD)return;try{if(sessionStorage.getItem('pbg_ver')===t)return;sessionStorage.setItem('pbg_ver',t)}catch(e){return}location.reload()}).catch(function(){})}
+setInterval(newer,300000);document.addEventListener('visibilitychange',newer);
 function pic(p,big){var g=grade(p),u=PH[p.id];return el('span',{cls:'av'+(big?' big':'')+(comes(p)?' on':'')},u?el('img',{src:u,alt:''}):ini(p),g?el('i',{cls:'gr '+g.g},g.g):null)}
 STEP.waiting=['No answer yet',function(p){return !!p.iv&&/^invited/i.test(p.iv.status)}];
 STEP.other=['Needs another day',function(p){return !!p.iv&&/^cannot/i.test(p.iv.status)&&!comes(p)}];
@@ -869,7 +873,7 @@ function take(r,force){okAt=Date.now();skew=r.now-okAt;T.pc=r.pc;if(r.rev===rev&
  if(msg.length){FACE.hit();var fc=FACE.canvas.getBoundingClientRect();FX.burst(fc.left+fc.width/2,fc.top+fc.height/2,fc.width*.8,8);setTimeout(function(){FX.lock(document.querySelector('.card.new'))},400)}if(msg.length&&!sn[1])toast('Just in: '+msg.slice(0,2).join(', ')+(msg.length>2?' and '+(msg.length-2)+' more':''))}
 /* the best three open at once: their papers are fetched while he looks at the first screen */
 function early(){if(early.on)return;early.on=1;best().slice(0,3).forEach(function(p,i){setTimeout(function(){if(D&&view!=='lock')loadPerson(p.key)},2500+i*2500)})}
-function poll(){if(!token||!D||polling||document.hidden)return;polling=true;call('getData',token).then(function(r){take(r)}).catch(fail).then(function(){polling=false})}
+function poll(){if(!token||!D||document.hidden||(polling&&Date.now()-polling<60000))return;polling=Date.now();/* a call that never came back (phone slept) does not stop the updates */call('getData',token).then(function(r){take(r)}).catch(fail).then(function(){polling=0})}
 function boot(){app.replaceChildren(el('div',{cls:'lock'},holo(),el('p',{cls:'mute'},'Loading live data')));
  call('getData',token).then(function(r){view=null;take(r,true)}).catch(function(e){if(!fail(e))app.replaceChildren(el('div',{cls:'lock'},holo(),el('p',{},'The live data did not load.'),btn('Try again',boot,'btn go')))})}
 setInterval(tick,1000);setInterval(poll,20000);document.addEventListener('visibilitychange',poll);
