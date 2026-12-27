@@ -719,7 +719,7 @@ function ini(p){var s=short(p).split(' '),w=p.name.split(/\s+/);return ((s[0]||'
 var PH={};
 function loadPhotos(){var v='v'+(D.ph||'');if(loadPhotos.on===v)return;loadPhotos.on=v;call('getPhotos',token).then(function(x){PH=x||{};if(D&&view!=='lock')render(true)}).catch(function(){loadPhotos.on=''})} /* again when a new photo came in */
 /* a page that stays open takes the new version by itself: only on the first screen, when nobody is typing or listening */
-var BUILD='6c1b6869fe61';function newer(){if(document.hidden||!token||!D||view||V.on||!store.get())return;var a=document.activeElement;if(a&&/^(INPUT|TEXTAREA)$/.test(a.tagName))return;
+var BUILD='691c6eb602cd';function newer(){if(document.hidden||!token||!D||view||V.on||!store.get())return;var a=document.activeElement;if(a&&/^(INPUT|TEXTAREA)$/.test(a.tagName))return;
  fetch('ver.txt?'+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():''}).then(function(t){t=t.trim();if(!/^[0-9a-f]{12}$/.test(t)||t===BUILD)return;try{if(sessionStorage.getItem('pbg_ver')===t)return;sessionStorage.setItem('pbg_ver',t)}catch(e){return}location.reload()}).catch(function(){})}
 setInterval(newer,300000);document.addEventListener('visibilitychange',newer);
 function pic(p,big){var g=grade(p),u=PH[p.id];return el('span',{cls:'av'+(big?' big':'')+(comes(p)?' on':'')},u?el('img',{src:u,alt:''}):ini(p),g?el('i',{cls:'gr '+g.g},g.g):null)}
@@ -819,7 +819,7 @@ function dvInto(box){var w=q.toLowerCase().trim(),l=dvSort(D.people.filter(w?fun
    td('Asks for',rm_(p)?'RM'+rm_(p).toLocaleString('en-GB'):''),td('Can start',p.form&&p.form.start),td('Came from',(p.src||[]).map(function(x){return x==='Application form'?'Form':x}).join(', ')))}))):el('p',{cls:'empty'},w?'No name like "'+q+'"':'Nobody here yet'))}
 function dvView(){var box=el('div',{}),f=el('input',{cls:'find',id:'find',type:'search',placeholder:'Find a name','aria-label':'Find a name',on:{input:function(){q=f.value;dvInto(box)}}}),pk=function(k,v){return function(){DV[k]=v;q='';render()}};f.value=q;dvInto(box);
  return[el('div',{cls:'dvn',role:'group','aria-label':'Choose who to see'},[['replied','Replied'],['yes','Said yes'],['form','Form in'],['confirmed','Coming'],['waiting','No answer yet'],['noform','No form yet'],['declined','Cannot come'],['all','Everyone']].map(function(x){return el('button',{type:'button','aria-pressed':String(!q&&DV.f===x[0]),on:{click:pk('f',x[0])}},el('b',{},n(x[0])),x[1])})),
-  ahead().length?el('div',{cls:'dvi'},ahead().map(function(x){return btn([el('strong',{},fmt(x.at,{weekday:'short',day:'numeric',month:'short'}).replace(',','')+', '+hm(x.at)),' ',el('span',{},el('b',{},x.come.length+' coming'),', '+x.come.filter(function(p){return p.form}).length+' forms')],function(){openList('iv')})})):null,
+  ahead().length?el('div',{cls:'dvi'},ahead().map(function(x){return btn([el('strong',{},fmt(x.at,{weekday:'short',day:'numeric',month:'short'}).replace(',','')+', '+hm(x.at)),' ',el('span',{},el('b',{},x.come.length+' coming'),', '+(function(f){return f+(f===1?' form':' forms')})(x.come.filter(function(p){return p.form}).length))],function(){openList('iv')})})):null,
   f,el('div',{cls:'dvs',role:'group','aria-label':'Put first'},el('span',{},'Put first:'),Object.keys(DVS).map(function(k){return btn(DVS[k],pk('s',k),'btn',{'aria-pressed':String(DV.s===k)})})),box]}
 
 /* ---------- the interviews: every date, the time, who is coming ---------- */
