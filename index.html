@@ -509,7 +509,7 @@ function invited(p){return !!p.iv&&!/^not invited/i.test(p.iv.status)}
 function confirmed(p){return !!p.iv&&/^confirmed/i.test(p.iv.status)}
 var STEP={replied:['Replied',function(p){return p.wa}],yes:['Said yes',function(p){return p.st==='yes'}],form:['Filled the form',function(p){return !!p.form}],invited:['Invited to interview',invited],confirmed:['Confirmed for interview',confirmed],hired:['Hired',function(p){return !!p.iv&&/^hired/i.test(p.iv.result)}]};
 var CHIP={yes:'Said yes',form:'Form in',maybe:'Salary question',invited:'Invited',confirmed:'Confirmed',noform:'No form yet',no:'Said no',all:'Everyone'};
-function test(f){return f==='all'?function(){return true}:f==='noform'?function(p){return invited(p)&&!p.form&&!/^(cannot|declined)/i.test(p.iv.status)}:STEP[f]?STEP[f][1]:function(p){return p.st===f}}
+function test(f){return f==='all'?function(){return true}:f==='noform'?function(p){return invited(p)&&!p.form&&!STEP.declined[1](p)&&!STEP.other[1](p)}:STEP[f]?STEP[f][1]:function(p){return p.st===f}}
 function n(f){return D.people.filter(test(f)).length}
 function stage(p){if(STEP.hired[1](p))return['Hired','form'];if(invited(p))return[p.iv.status,'form'];if(p.form)return['Form in','form'];return{yes:['Said yes','yes'],maybe:['Salary question','maybe'],no:['Said no','no']}[p.st]||['Replied','other']}
 function grade(p){return p.form&&p.form.grade?{g:p.form.grade,s:p.form.score,by:'Application form'}:p.js&&p.js.grade?{g:p.js.grade,s:p.js.score,by:'JobStreet profile'}:null}
@@ -719,7 +719,7 @@ function ini(p){var s=short(p).split(' '),w=p.name.split(/\s+/);return ((s[0]||'
 var PH={};
 function loadPhotos(){var v='v'+(D.ph||'');if(loadPhotos.on===v)return;loadPhotos.on=v;call('getPhotos',token).then(function(x){PH=x||{};if(D&&view!=='lock')render(true)}).catch(function(){loadPhotos.on=''})} /* again when a new photo came in */
 /* a page that stays open takes the new version by itself: only on the first screen, when nobody is typing or listening */
-var BUILD='384f5fb0378b';function newer(){if(document.hidden||!token||!D||view||V.on||!store.get())return;var a=document.activeElement;if(a&&/^(INPUT|TEXTAREA)$/.test(a.tagName))return;
+var BUILD='a2a483842bcc';function newer(){if(document.hidden||!token||!D||view||V.on||!store.get())return;var a=document.activeElement;if(a&&/^(INPUT|TEXTAREA)$/.test(a.tagName))return;
  fetch('ver.txt?'+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():''}).then(function(t){t=t.trim();if(!/^[0-9a-f]{12}$/.test(t)||t===BUILD)return;try{if(sessionStorage.getItem('pbg_ver')===t)return;sessionStorage.setItem('pbg_ver',t)}catch(e){return}location.reload()}).catch(function(){})}
 setInterval(newer,300000);document.addEventListener('visibilitychange',newer);
 function pic(p,big){var g=grade(p),u=PH[p.id];return el('span',{cls:'av'+(big?' big':'')+(comes(p)?' on':'')},u?el('img',{src:u,alt:''}):ini(p),g?el('i',{cls:'gr '+g.g},g.g):null)}
