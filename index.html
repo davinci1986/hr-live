@@ -737,7 +737,7 @@ function ini(p){var s=short(p).split(' '),w=p.name.split(/\s+/);return ((s[0]||'
 var PH={};
 function loadPhotos(){var v='v'+(D.ph||'');if(loadPhotos.on===v)return;loadPhotos.on=v;call('getPhotos',token).then(function(x){PH=x||{};if(D&&view!=='lock')render(true)}).catch(function(){loadPhotos.on=''})} /* again when a new photo came in */
 /* a page that stays open takes the new version by itself: only on the first screen, when nobody is typing or listening */
-var BUILD='68a7c836d38c';function newer(){if(document.hidden||!token||!D||view||V.on||!store.get())return;var a=document.activeElement;if(a&&/^(INPUT|TEXTAREA)$/.test(a.tagName))return;
+var BUILD='7c0b0c1ec7ce';function newer(){if(document.hidden||!token||!D||view||V.on||!store.get())return;var a=document.activeElement;if(a&&/^(INPUT|TEXTAREA)$/.test(a.tagName))return;
  fetch('ver.txt?'+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():''}).then(function(t){t=t.trim();if(!/^[0-9a-f]{12}$/.test(t)||t===BUILD)return;try{if(sessionStorage.getItem('pbg_ver')===t)return;sessionStorage.setItem('pbg_ver',t)}catch(e){return}location.reload()}).catch(function(){})}
 setInterval(newer,300000);document.addEventListener('visibilitychange',newer);
 function pic(p,big){var g=grade(p),u=PH[p.id];return el('span',{cls:'av'+(big?' big':'')+(comes(p)?' on':'')},u?el('img',{src:u,alt:''}):ini(p),g?el('i',{cls:'gr '+g.g},g.g):null)}
@@ -750,7 +750,9 @@ STEP.other=['Needs another day',function(p){return !!p.iv&&/^cannot/i.test(p.iv.
 STEP.declined=['Cannot come',function(p){return !!p.iv&&/^declined/i.test(p.iv.status)}];
 /* passed the first interview: Sarah writes "2nd interview" in Result, and the date (or "date to be set") in Remarks */
 STEP.second=['2nd interview',function(p){return !!p.iv&&/^2nd interview/i.test(p.iv.result||'')&&!/^declined/i.test(p.iv.status)}];
-STEP.confirmed=['Coming',function(p){return !!comes(p)&&!STEP.second[1](p)}];
+function past(p){var t=comes(p);return !!t&&t+36e5<Date.now()+skew}
+STEP.confirmed=['Coming',function(p){return !!comes(p)&&!past(p)&&!STEP.second[1](p)}];
+STEP.nores=['No result yet',function(p){return past(p)&&!STEP.second[1](p)&&!STEP.hired[1](p)}]; /* the day of the interview is over, and Result still says Pending */
 function secondWhen(p){var m=/2nd interview:\s*(.+)$/i.exec(p.iv&&p.iv.note||''),t=m?m[1].trim():'date to be set';return t.charAt(0).toUpperCase()+t.slice(1)}
 function secondBox(){var l=D.people.filter(STEP.second[1]),open=l.filter(function(p){return /^date to be set/i.test(secondWhen(p))}).length;if(!l.length)return null;
  return{n:l.length,sub:open?(open===l.length?'Dates to be set':(l.length-open)+' with a date, '+open+' to be set'):'All have a date',l:l.sort(function(a,b){var f=function(p){return /^date to be set/i.test(secondWhen(p))?1:0};return f(a)-f(b)})}}
@@ -775,7 +777,7 @@ function dayNo(t){return Math.floor((t+288e5)/864e5)}
 var best0=best;best=function(){return best0().filter(function(p){return !STEP.declined[1](p)})};
 function ivDay(t){t=t||nextAt();var dn=function(x){return Math.floor((x+288e5)/864e5)},d=dn(t)-dn(Date.now()+skew);
  return{day:fmt(t,{weekday:'long'}),time:fmt(t,{hour:'numeric',minute:'2-digit',hour12:true}).replace(':00','').replace(/\s/g,'').toLowerCase(),rel:t+36e5<Date.now()+skew?'finished':d<=0?'today':d===1?'tomorrow':'in '+d+' days'}}
-function state(p){if(STEP.hired[1](p))return['Hired','form'];if(STEP.second[1](p))return['2nd interview','form'];var ct=comes(p);if(ct)return[ct===nextAt()?'Coming':'Coming '+fmt(ct,{weekday:'short'})+dayTime(ct),'form'];if(STEP.declined[1](p))return['Cannot come','no'];if(STEP.other[1](p))return['Another day','maybe'];if(p.st==='no')return['Said no','no'];if(STEP.day[1](p))return[STEP.day[0],'yes'];if(STEP.waiting[1](p))return['No answer yet','other'];if(p.st==='maybe')return['Asked about pay','maybe'];if(p.form)return['Form in','form'];return p.st==='yes'?['Said yes','yes']:['Replied','other']}
+function state(p){if(STEP.hired[1](p))return['Hired','form'];if(STEP.second[1](p))return['2nd interview','form'];if(STEP.nores[1](p))return['No result yet','maybe'];var ct=comes(p);if(ct)return[ct===nextAt()?'Coming':'Coming '+fmt(ct,{weekday:'short'})+dayTime(ct),'form'];if(STEP.declined[1](p))return['Cannot come','no'];if(STEP.other[1](p))return['Another day','maybe'];if(p.st==='no')return['Said no','no'];if(STEP.day[1](p))return[STEP.day[0],'yes'];if(STEP.waiting[1](p))return['No answer yet','other'];if(p.st==='maybe')return['Asked about pay','maybe'];if(p.form)return['Form in','form'];return p.st==='yes'?['Said yes','yes']:['Replied','other']}
 var KIND=['WhatsApp sent','WhatsApp replies','Emails sent','Other jobs'];
 function kind(w){return /rep/i.test(w.type)?1:/whatsapp/i.test(w.type)?0:/e-?mail/i.test(w.type)||!w.type&&/\be-?mails?\b/i.test(w.what)?2:3}
 function work(ago){var d=dayNo(Date.now()+skew)-ago;return(D.work||D.log||[]).filter(function(w){return dayNo(w.at)===d})}
@@ -819,7 +821,7 @@ function path(){var h=n('hired');return el('section',{cls:'path','aria-label':'S
 function home(){return[topBar(),el('div',{cls:'home'+(T.booted?'':' boot')},dockEl(),round(),el('div',{cls:'side'},rmTile('sayb rmt')&&!open_().length?null:need(),rmTile('sayb rmt'),tops(),sayTile(),doors()),path())]}
 
 /* ---------- one list, one tap back ---------- */
-var LIST={replied:'replied',yes:'said yes',form:'sent the form',confirmed:'coming',second:'for the 2nd interview',hired:'hired',day:'said yes, day not fixed',waiting:'no answer yet',other:'need another day',maybe:'asked about pay',no:'said no',declined:'cannot come',invited:'invited',noform:'no form yet',all:'people'};
+var LIST={replied:'replied',yes:'said yes',form:'sent the form',confirmed:'coming',second:'for the 2nd interview',nores:'with no result yet',hired:'hired',day:'said yes, day not fixed',waiting:'no answer yet',other:'need another day',maybe:'asked about pay',no:'said no',declined:'cannot come',invited:'invited',noform:'no form yet',all:'people'};
 function card(p){var g=grade(p),s=state(p);return btn([pic(p),el('span',{style:'min-width:0'},el('span',{cls:'nm'},p.name),el('span',{cls:'tag '+s[1]},s[0]),STEP.second[1](p)?el('span',{cls:'s2w'},secondWhen(p)):null),el('i',{},'›')],function(){closeAns(true);openPerson(p.key)},'card'+(fresh[p.key]?' new':''),{'aria-label':p.name+', '+s[0]+(g?', grade '+g.g:'')})}
 function listInto(box){var w=q.toLowerCase().trim(),l=D.people.filter(w?function(p){return p.name.toLowerCase().indexOf(w)>=0}:test(filter));l=l.slice().sort(function(a,b){var s=function(p){var g=grade(p);return g?Number(g.s)||0:-1};return s(b)-s(a)});box.replaceChildren.apply(box,l.length?l.map(card):[el('p',{cls:'empty'},w?'No name like "'+q+'"':filter==='hired'?'Nobody hired yet':'Nobody here yet')])}
 function openList(k){if(view===null)scrollY0=window.scrollY;closeAns();filter=k;q='';view='~'+k;render();window.scrollTo(0,0);if(H)H.push({k:view},{},'');else history.pushState({k:view},'')}
@@ -848,11 +850,11 @@ function dvInto(box){var w=q.toLowerCase().trim(),l=dvSort(D.people.filter(w?fun
  var td=function(h,v,s){return el('td',{'data-l':h},v||'Not known yet',s?el('small',{},s):null)};
  box.replaceChildren(l.length?el('table',{cls:'dvt'},el('thead',{},el('tr',{},['Name','Status','Fit with the job','Application form','Asks for','Can start','Came from'].map(function(h){return el('th',{scope:'col'},h)}))),
   el('tbody',{},l.map(function(p){var s=state(p),ct=comes(p);return el('tr',{on:{click:function(){closeAns(true);openPerson(p.key)}}},el('td',{},el('button',{type:'button',cls:'dvp'},pic(p),el('span',{},p.name))),
-   el('td',{'data-l':'Status'},el('span',{cls:'tag '+s[1]},STEP.second[1](p)||STEP.hired[1](p)?s[0]:ct?'Coming':s[0]),STEP.second[1](p)?el('small',{},secondWhen(p)):ct?el('small',{},fmt(ct,{weekday:'short'})+' '+hm(ct)):null),
+   el('td',{'data-l':'Status'},el('span',{cls:'tag '+s[1]},STEP.second[1](p)||STEP.hired[1](p)||past(p)?s[0]:ct?'Coming':s[0]),STEP.second[1](p)?el('small',{},secondWhen(p)):ct?el('small',{},fmt(ct,{weekday:'short'})+' '+hm(ct)):null),
    td('Fit with the job',p.fit?p.fit.l.replace(/ shown$/,''):'No notes yet',p.fit?p.fit.s+' of 100':null),td('Application form',p.form?(p.form.grade?'Grade '+p.form.grade:'Form in'):'Not in yet',p.form&&p.form.score?p.form.score+' of 100':null),
    td('Asks for',rm_(p)?'RM'+rm_(p).toLocaleString('en-GB'):''),td('Can start',p.form&&p.form.start),td('Came from',(p.src||[]).map(function(x){return x==='Application form'?'Form':x}).join(', ')))}))):el('p',{cls:'empty'},w?'No name like "'+q+'"':'Nobody here yet'))}
 function dvView(){var box=el('div',{}),f=el('input',{cls:'find',id:'find',type:'search',placeholder:'Find a name','aria-label':'Find a name',on:{input:function(){q=f.value;dvInto(box)}}}),pk=function(k,v){return function(){DV[k]=v;q='';render()}};f.value=q;dvInto(box);
- return[el('div',{cls:'dvn',role:'group','aria-label':'Choose who to see'},[['replied','Replied'],['yes','Said yes'],['form','Form in'],['confirmed','Coming'],['second','2nd interview'],['day','Said yes, day not fixed'],['waiting','No answer yet'],['noform','No form yet'],['declined','Cannot come'],['all','Everyone']].filter(function(x){return x[0]!=='waiting'||n('waiting')}).map(function(x){return el('button',{type:'button','aria-pressed':String(!q&&DV.f===x[0]),on:{click:pk('f',x[0])}},el('b',{},n(x[0])),x[1])})),
+ return[el('div',{cls:'dvn',role:'group','aria-label':'Choose who to see'},[['replied','Replied'],['yes','Said yes'],['form','Form in'],['confirmed','Coming'],['second','2nd interview'],['nores','No result yet'],['day','Said yes, day not fixed'],['waiting','No answer yet'],['noform','No form yet'],['declined','Cannot come'],['all','Everyone']].filter(function(x){return x[0]!=='waiting'&&x[0]!=='nores'||n(x[0])}).map(function(x){return el('button',{type:'button','aria-pressed':String(!q&&DV.f===x[0]),on:{click:pk('f',x[0])}},el('b',{},n(x[0])),x[1])})),
   ahead().length?el('div',{cls:'dvi'},ahead().map(function(x){return btn([el('strong',{},fmt(x.at,{weekday:'short',day:'numeric',month:'short'}).replace(',','')+', '+hm(x.at)),' ',el('span',{},el('b',{},x.come.length+' coming'),', '+(function(f){return f+(f===1?' form':' forms')})(x.come.filter(function(p){return p.form}).length))],function(){openList('iv')})})):null,
   f,el('div',{cls:'dvs',role:'group','aria-label':'Put first'},el('span',{},'Put first:'),Object.keys(DVS).map(function(k){return btn(DVS[k],pk('s',k),'btn',{'aria-pressed':String(DV.s===k)})})),box]}
 
@@ -912,7 +914,7 @@ function dl(l){return el('dl',{},l.map(function(f){return el('div',{},el('dt',{}
 function person(p){var g=grade(p),s=state(p),x=extra[p.key],a=x&&x.an,r=cv[p.key],ds=D.decisions.filter(function(d){return d.key===p.key&&/^open/i.test(d.status)}),rm=p.form&&Number(String(p.form.salary||'').replace(/[^\d.]/g,''));
  var box=el('div',{id:'cv',cls:'cv',tabindex:'0','aria-label':'Resume pages'});
  return[el('div',{cls:'bar'},btn('‹ Back',back,'btn go',{id:'back'})),el('div',{cls:'page one'},el('div',{cls:'info'},dockEl(true),
-  el('div',{cls:'hero'},pic(p,1),el('div',{style:'min-width:0'},el('h1',{},p.name),el('p',{cls:'tag '+s[1]},comes(p)&&!STEP.second[1](p)&&!STEP.hired[1](p)?'Coming '+ivDay(comes(p)).day+dayTime(comes(p)):s[0]),STEP.second[1](p)?el('p',{cls:'s2w'},p.iv.note||secondWhen(p)):null)),
+  el('div',{cls:'hero'},pic(p,1),el('div',{style:'min-width:0'},el('h1',{},p.name),el('p',{cls:'tag '+s[1]},comes(p)&&!past(p)&&!STEP.second[1](p)&&!STEP.hired[1](p)?'Coming '+ivDay(comes(p)).day+dayTime(comes(p)):s[0]),STEP.second[1](p)?el('p',{cls:'s2w'},p.iv.note||secondWhen(p)):null)),
   el('div',{cls:'facts'},el('div',{cls:g&&g.g==='A'?'ok':null},el('b',{},g?g.s+'/100':'None'),el('span',{},'Score')),el('div',{},el('b',{},rm?'RM'+rm.toLocaleString('en-GB'):'Not told'),el('span',{},'Wants')),el('div',{cls:p.form?'ok':'q'},el('b',{},p.form?'In':'Not yet'),el('span',{},'Form'))),
   fold('say','c','Write a comment',[sayBox(p,'What do you want us to do?'),(function(l){return l.length?sayList(l,true):null})((D.comments||[]).filter(function(c){return c.key===p.key}))]),
   a?el('p',{cls:'fit'},a.fit):null,
