@@ -368,7 +368,7 @@ function ini(p){var s=short(p).split(' '),w=p.name.split(/\s+/);return ((s[0]||'
 var PH={};
 function loadPhotos(){var v='v'+(D.ph||'');if(loadPhotos.on===v)return;loadPhotos.on=v;call('getPhotos',token).then(function(x){PH=x||{};if(D&&view!=='lock')render(true)}).catch(function(){loadPhotos.on=''})} /* again when a new photo came in */
 /* a page that stays open takes the new version by itself: only on the first screen, when nobody is typing or listening */
-var BUILD='80156d08fd33';function newer(){if(document.hidden||!token||!D||view||V.on||!store.get())return;var a=document.activeElement;if(a&&/^(INPUT|TEXTAREA)$/.test(a.tagName))return;
+var BUILD='7237f9093c40';function newer(){if(document.hidden||!token||!D||view||V.on||!store.get())return;var a=document.activeElement;if(a&&/^(INPUT|TEXTAREA)$/.test(a.tagName))return;
  fetch('ver.txt?'+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():''}).then(function(t){t=t.trim();if(!/^[0-9a-f]{12}$/.test(t)||t===BUILD)return;try{if(sessionStorage.getItem('pbg_ver')===t)return;sessionStorage.setItem('pbg_ver',t)}catch(e){return}location.reload()}).catch(function(){})}
 setInterval(newer,300000);document.addEventListener('visibilitychange',newer);
 function pic(p,big){var g=grade(p),u=PH[p.id];return el('span',{cls:'av'+(big?' big':'')+(comes(p)?' on':'')},u?el('img',{src:u,alt:''}):ini(p),g?el('i',{cls:'gr '+g.g},g.g):null)}
@@ -390,11 +390,13 @@ function dates(){var o={};var g=function(t){return o[t]=o[t]||{at:t,come:[],wait
 function ahead(){return dates().filter(function(x){return x.at+36e5>Date.now()+skew})}
 function nextAt(){var a=ahead()[0];return a?a.at:0}
 function hm(t){return fmt(t,{hour:'numeric',minute:'2-digit',hour12:true}).replace(':00','').replace(/\s/g,'').toLowerCase()}
+/* two interviews on one day: say the time too */
+function dayTime(t){return dates().some(function(x){return x.come.length&&x.at!==t&&dayNo(x.at)===dayNo(t)})?' '+hm(t):''}
 function dayNo(t){return Math.floor((t+288e5)/864e5)}
 var best0=best;best=function(){return best0().filter(function(p){return !STEP.declined[1](p)})};
 function ivDay(t){t=t||nextAt();var dn=function(x){return Math.floor((x+288e5)/864e5)},d=dn(t)-dn(Date.now()+skew);
  return{day:fmt(t,{weekday:'long'}),time:fmt(t,{hour:'numeric',minute:'2-digit',hour12:true}).replace(':00','').replace(/\s/g,'').toLowerCase(),rel:t+36e5<Date.now()+skew?'finished':d<=0?'today':d===1?'tomorrow':'in '+d+' days'}}
-function state(p){if(STEP.hired[1](p))return['Hired','form'];var ct=comes(p);if(ct)return[ct===nextAt()?'Coming':'Coming '+fmt(ct,{weekday:'short'}),'form'];if(STEP.declined[1](p))return['Cannot come','no'];if(STEP.other[1](p))return['Another day','maybe'];if(p.st==='no')return['Said no','no'];if(STEP.day[1](p))return[STEP.day[0],'yes'];if(STEP.waiting[1](p))return['No answer yet','other'];if(p.st==='maybe')return['Asked about pay','maybe'];if(p.form)return['Form in','form'];return p.st==='yes'?['Said yes','yes']:['Replied','other']}
+function state(p){if(STEP.hired[1](p))return['Hired','form'];var ct=comes(p);if(ct)return[ct===nextAt()?'Coming':'Coming '+fmt(ct,{weekday:'short'})+dayTime(ct),'form'];if(STEP.declined[1](p))return['Cannot come','no'];if(STEP.other[1](p))return['Another day','maybe'];if(p.st==='no')return['Said no','no'];if(STEP.day[1](p))return[STEP.day[0],'yes'];if(STEP.waiting[1](p))return['No answer yet','other'];if(p.st==='maybe')return['Asked about pay','maybe'];if(p.form)return['Form in','form'];return p.st==='yes'?['Said yes','yes']:['Replied','other']}
 var KIND=['WhatsApp sent','WhatsApp replies','Emails sent','Other jobs'];
 function kind(w){return /rep/i.test(w.type)?1:/whatsapp/i.test(w.type)?0:/e-?mail/i.test(w.type)||!w.type&&/\be-?mails?\b/i.test(w.what)?2:3}
 function work(ago){var d=dayNo(Date.now()+skew)-ago;return(D.work||D.log||[]).filter(function(w){return dayNo(w.at)===d})}
@@ -751,8 +753,8 @@ function over(t){return !!t&&t+36e5<Date.now()+skew}
 function rmDates(){return dates().filter(function(x){return x.come.length})}
 function rmPick(l){var now=Date.now()+skew;return l.filter(function(x){return x.at===ROOM.at})[0]||l.filter(function(x){return x.at+72e5>now})[0]||l[l.length-1]}
 function openRoom(at){ROOM.at=at||0;if(typeof openList==='function')return openList('room');if(view===null)scrollY0=window.scrollY;closeAns();view='~room';render();window.scrollTo(0,0);if(H)H.push({k:view},{},'');else history.pushState({k:view},'')}
-/* today or tomorrow, live now, or finished less than a day ago: the way in stands on the first screen */
-function rmNow(){var now=Date.now()+skew;return rmDates().filter(function(x){return dayNo(x.at)-dayNo(now)<=1&&x.at+864e5>now})[0]}
+/* the way in stands on the first screen: the next one today, then one that finished less than a day ago, then tomorrow's */
+function rmNow(){var now=Date.now()+skew,l=rmDates().filter(function(x){return dayNo(x.at)-dayNo(now)<=1&&x.at+864e5>now});return l.filter(function(x){return dayNo(x.at)===dayNo(now)&&!over(x.at)})[0]||l.filter(function(x){return over(x.at)}).pop()||l[0]}
 function rmTile(cls){var x=rmNow();if(!x)return null;var now=Date.now()+skew,live=x.at-9e5<now&&!over(x.at),m=x.come.filter(function(p){return mine(p.key).v}).length;
  return btn([el('b',{},over(x.at)?m:x.come.length),el('span',{style:'min-width:0'},el('strong',{},live?'The interview is on':over(x.at)?'See the result':'Get ready for '+fmt(x.at,{weekday:'long'})),el('span',{},live?'Join, ask and give marks':over(x.at)?'marked by you, of '+x.come.length:hm(x.at)+', '+ivDay(x.at).rel+'. Questions and marks')),el('i',{},'›')],function(){openRoom(x.at)},cls+(live?' live2':''))}
 
@@ -803,7 +805,7 @@ function rmShown(){if(!ROOM.all&&rmMine().length)return rmMine();var r=rmPlan();
 function rmAll(k){var m=mine(k),l=(D.scores||[]).filter(function(x){return x.k===k&&x.by!==WHO});return(m.v||!m.here?[Object.assign({by:'You'},m)]:[]).concat(l)}
 function rmRank(){var pt={'Meet again':2,Maybe:1,No:0},av=function(l,f){return l.length?l.reduce(function(a,x){return a+f(x)},0)/l.length:-1};
  return rmList().map(function(p){var l=rmAll(p.key),g=l.filter(function(x){return x.here&&x.v});return{p:p,l:l,n:g.length,a:av(g,function(x){return pt[x.v]}),t:av(g.filter(function(x){return sum(x.s)}),function(x){return sum(x.s)})}}).filter(function(r){return r.l.length&&(mine(r.p.key).v||!mine(r.p.key).here||whoOf(r.p.key)&&whoOf(r.p.key)!==WHO||over(comes(r.p))&&dayNo(Date.now()+skew)>dayNo(comes(r.p)))}).sort(function(a,b){return b.a-a.a||b.t-a.t})}
-function rmResult(){var r=rmRank(),l=rmList(),x=rmPick(rmDates()),d=fmt(x.at,{weekday:'long',day:'numeric',month:'short'}).replace(',',''),done=(D.comments||[]).filter(function(c){return c.text.indexOf('The interview on '+d+' is finished.')===0})[0],left=l.filter(function(p){var m=mine(p.key),w=whoOf(p.key);return m.here&&!(w&&w!==WHO?rmAll(p.key).some(function(z){return z.v}):m.v)}).length;
+function rmResult(){var r=rmRank(),l=rmList(),x=rmPick(rmDates()),d=fmt(x.at,{weekday:'long',day:'numeric',month:'short'}).replace(',','')+' at '+hm(x.at),done=(D.comments||[]).filter(function(c){return c.text.indexOf('The interview on '+d+' is finished.')===0})[0],left=l.filter(function(p){var m=mine(p.key),w=whoOf(p.key);return m.here&&!(w&&w!==WHO?rmAll(p.key).some(function(z){return z.v}):m.v)}).length;
  return el('section',{id:'rmres',cls:'rres'},r.length?[el('h2',{},'The result so far'),el('ol',{},r.map(function(o){return el('li',{},btn([pic(o.p),el('strong',{},short(o.p)),el('span',{},o.l.map(function(m){var v=m.here?m.v:'Not here';return v?el('span',{cls:'rv v'+(m.here?VERD.map(function(z){return z[0]}).indexOf(v):3)},el('small',{},m.by),v,m.here&&sum(m.s)?el('small',{},sum(m.s)+' of 20'):null):null}))],function(){openPerson(o.p.key)},'rr',{'aria-label':o.p.name}))}))]:null,
   done?el('p',{cls:'rdone'},el('b',{},'Sarah: '),done.re||'I have it. I put all the marks together, and answer in your comments.'):!IV&&x.at<Date.now()+skew&&r.length?(function(){var b=btn(left?'Finish with '+left+' not marked. Sarah, sum it up':'All marked. Sarah, sum it up',function(){b.disabled=true;b.textContent='Sending';call('comment',token,'The interview on '+d+' is finished. Please put the marks together and tell us who to meet again.','',WHO).then(function(z){take(z,true)}).catch(function(e){if(!fail(e)){b.disabled=false;b.textContent='Try again'}})},'btn go');return b})():null)}
 function rmRes(){var o=document.getElementById('rmres'),c=document.getElementById('rmn');if(o)o.replaceWith(rmResult());if(c)c.textContent=rmCount()}
@@ -811,7 +813,7 @@ function rmCount(){var l=rmShown(),m=l.filter(function(p){return mine(p.key).v})
 function roomView(){var l=rmDates(),x=rmPick(l);if(!x)return el('p',{cls:'empty'},'No interview date yet');
  var link=(D.meet||{})[x.at],ok=LINKOK.test(link||''),live=x.at-9e5<Date.now()+skew,tab=ROOM.tab||(live||IV&&rmMine().length?'ask':'plan'),my=rmMine(),room=roomLink(WHO);
  (my.length?my:rmList()).forEach(function(p,i){setTimeout(function(){if(inRoom())rmFacts(p.key)},400+i*900)});setTimeout(rmTick,0);
- return[l.length>1?el('div',{cls:'rtab',role:'group','aria-label':'Which interview'},l.map(function(d){return btn([el('b',{},fmt(d.at,{weekday:'short',day:'numeric',month:'short'}).replace(',','')),hm(d.at)+', '+d.come.length+' people'],function(){ROOM.at=d.at;ROOM.open='';render()},'btn',{'aria-pressed':String(d===x)})})):null,
+ return[l.length>1?el('div',{cls:'rtab',role:'group','aria-label':'Which interview'},l.map(function(d){return btn([el('b',{},fmt(d.at,{weekday:'short',day:'numeric',month:'short'}).replace(',','')),hm(d.at)+', '+d.come.length+(d.come.length===1?' person':' people')],function(){ROOM.at=d.at;ROOM.open='';render()},'btn',{'aria-pressed':String(d===x)})})):null,
   el('div',{cls:'rtop'},el('div',{},el('strong',{id:'rmt'}),el('span',{id:'rmn'},rmCount())),over(x.at)?null:el('div',{cls:'rgo'},ok?go(link,'Main meeting','go'):null,room?go(room,'My room'):null)),
   el('div',{cls:'rtab two',role:'group','aria-label':'What to see'},[['plan','Plan and attendance'],['ask','Questions and marks']].map(function(t){return btn(t[1],function(){ROOM.tab=t[0];render()},'btn',{'aria-pressed':String(tab===t[0])})})),
   tab==='plan'?planView():[my.length?el('div',{cls:'chips rch',role:'group','aria-label':'Whose candidates'},btn('My people '+my.length,function(){ROOM.all=false;render()},'',{'aria-pressed':String(!ROOM.all)}),btn('Everyone '+x.come.length,function(){ROOM.all=true;render()},'',{'aria-pressed':String(ROOM.all)})):null,
