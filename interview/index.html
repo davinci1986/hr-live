@@ -219,6 +219,7 @@ html,body,#app{overflow-x:clip}
 .ivf{display:grid;gap:14px}.ivq{display:grid;gap:6px;font-weight:600}.ivq .saybox{min-height:70px;font-weight:400}.ivo{display:flex;gap:8px;flex-wrap:wrap}.ivo .btn{flex:1 1 90px;text-align:center;min-height:50px}.ivo [aria-pressed=true]{background:var(--gbg);border-color:var(--rok);color:var(--rok)}
 @media(max-width:899px){.pr{grid-template-columns:68px auto minmax(0,1fr)}.pb{grid-column:1/-1}.pb .psel{flex:1 1 auto;min-width:0}.pset{grid-template-columns:1fr}}
 @media(max-width:599px){.rgo{flex:1 0 100%}.pcn{gap:6px}.pcn>div{font-size:15px;padding:8px 4px}.pg{padding:12px 10px}.pb{gap:6px}.pb .btn{padding:4px 9px;font-size:16px}.pb .up{width:44px}.ivo .btn{flex-basis:80px}}
+.stp{border-top:1px solid var(--line);margin-top:10px;background:none!important;border-radius:0;box-shadow:none!important}.stp summary{min-height:52px;display:flex;align-items:center;gap:12px;font-size:18px;font-weight:600;cursor:pointer}.stp .body{padding:2px 0 14px}.stp .body p{margin:0 0 12px;font-size:18px;line-height:1.55;overflow-wrap:anywhere}.stn{margin-top:12px;font-size:15px}
 .rb details summary:before{content:"!";color:var(--amb);font-weight:700}.rpage{display:grid;gap:16px}.rpage.solo{max-width:1000px;margin:0 auto;padding:0 16px 40px}.rtile{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:14px;align-items:center;width:100%;padding:12px 16px;border:2px solid var(--cy);border-radius:6px;background:var(--pane2);text-align:left}.rtile b{font:700 34px/1 var(--hud);color:var(--cy)}.rtile strong{display:block;font-family:var(--hud);font-size:18px}.rtile span span{color:var(--mute);font-size:15px}.rtile>i{font:700 26px/1 var(--hud);font-style:normal;color:var(--cy)}@media(max-width:1179px){.rpage .dock{display:none}}@media(min-width:1180px){.rpage{grid-template-columns:300px minmax(0,1fr);align-items:start}.rpage .dock{position:sticky;top:74px}}
 </style>
 </head>
@@ -368,7 +369,7 @@ function ini(p){var s=short(p).split(' '),w=p.name.split(/\s+/);return ((s[0]||'
 var PH={};
 function loadPhotos(){var v='v'+(D.ph||'');if(loadPhotos.on===v)return;loadPhotos.on=v;call('getPhotos',token).then(function(x){PH=x||{};if(D&&view!=='lock')render(true)}).catch(function(){loadPhotos.on=''})} /* again when a new photo came in */
 /* a page that stays open takes the new version by itself: only on the first screen, when nobody is typing or listening */
-var BUILD='7237f9093c40';function newer(){if(document.hidden||!token||!D||view||V.on||!store.get())return;var a=document.activeElement;if(a&&/^(INPUT|TEXTAREA)$/.test(a.tagName))return;
+var BUILD='37050b17283f';function newer(){if(document.hidden||!token||!D||view||V.on||!store.get())return;var a=document.activeElement;if(a&&/^(INPUT|TEXTAREA)$/.test(a.tagName))return;
  fetch('ver.txt?'+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():''}).then(function(t){t=t.trim();if(!/^[0-9a-f]{12}$/.test(t)||t===BUILD)return;try{if(sessionStorage.getItem('pbg_ver')===t)return;sessionStorage.setItem('pbg_ver',t)}catch(e){return}location.reload()}).catch(function(){})}
 setInterval(newer,300000);document.addEventListener('visibilitychange',newer);
 function pic(p,big){var g=grade(p),u=PH[p.id];return el('span',{cls:'av'+(big?' big':'')+(comes(p)?' on':'')},u?el('img',{src:u,alt:''}):ini(p),g?el('i',{cls:'gr '+g.g},g.g):null)}
@@ -390,6 +391,11 @@ function dates(){var o={};var g=function(t){return o[t]=o[t]||{at:t,come:[],wait
 function ahead(){return dates().filter(function(x){return x.at+36e5>Date.now()+skew})}
 function nextAt(){var a=ahead()[0];return a?a.at:0}
 function hm(t){return fmt(t,{hour:'numeric',minute:'2-digit',hour12:true}).replace(':00','').replace(/\s/g,'').toLowerCase()}
+/* "Their story", from the tab "Stories". It comes only with one person's page, and stays closed until tapped */
+var STO={};
+function story(k,x){return(x&&x.story||[]).map(function(r,i){var o=k+i,d=el('details',{cls:'stp',open:!!STO[o],on:{toggle:function(){STO[o]=d.open}}},el('summary',{},r[0]),el('div',{cls:'body'},r[1].split(/\n+/).filter(Boolean).map(function(t){return el('p',{},t)}),r[2]||r[3]?el('p',{cls:'mute'},[r[2]?r[2]+(/^[\d.]+$/.test(r[2])?' min voice':''):'',r[3]].filter(Boolean).join(', ')):null));return d})}
+function storyNote(){return el('p',{cls:'mute stn'},'Private. The candidate told this by voice and Sarah typed it out, so a word can be wrong. Please do not copy or share it.')}
+function storyNew(d){d.people.forEach(function(p){var x=extra[p.key];if(x&&(x.sv||'')!==(p.sv||''))extra[p.key]=null})}
 /* two interviews on one day: say the time too */
 function dayTime(t){return dates().some(function(x){return x.come.length&&x.at!==t&&dayNo(x.at)===dayNo(t)})?' '+hm(t):''}
 function dayNo(t){return Math.floor((t+288e5)/864e5)}
@@ -673,6 +679,7 @@ function person(p){
   IV?null:el('div',{cls:'pane'},el('h2',{style:'margin-bottom:12px'},'Comments on '+short(p)),function(l){return l.length?sayList(l,true):null}((D.comments||[]).filter(function(c){return c.key===p.key})),sayBox(p,'Tell Sarah what to do. Mr Yap can see it too.')),
   p.said?el('div',{cls:'pane'},el('h2',{},'What they told us'),el('p',{cls:'say'},p.said),el('p',{cls:'mute',style:'margin-top:10px;font-size:15px'},tag(p.via)+', '+full(p.at)),p.next?el('p',{style:'margin-top:10px'},el('span',{cls:'mute'},'Next: '),p.next):null,p.asked?el('p',{},el('span',{cls:'mute'},'Our message sent: '),p.asked):null):null,
   x&&x.an?analysis(x.an):null,
+  x&&x.story?el('div',{cls:'pane'},el('h2',{},'Their story'),story(p.key,x),storyNote()):null,
   x?[facts('Application form'+(p.form?', '+day(p.form.at):''),x.form),facts('JobStreet profile',x.js),!x.form.length&&!x.js.length?el('div',{cls:'pane mute'},'No profile found for this person yet.'):null]:el('div',{cls:'pane'},el('p',{cls:'mute'},'Loading details'),el('div',{cls:'scan'})));
  var box=el('div',{id:'cv',cls:'cv',tabindex:'0','aria-label':'Resume pages'}),r=cv[p.key];
  var right=el('div',{cls:'pane cvp',id:'cvp'},el('div',{cls:'row'},el('h2',{style:'margin-right:auto'},'Resume'),r&&r.pdf?[btn('−',function(){zoom=Math.max(.6,zoom-.25);draw(p.key)},'btn',{'aria-label':'Zoom out'}),btn('+',function(){zoom=Math.min(3,zoom+.25);draw(p.key)},'btn',{'aria-label':'Zoom in'})]:null),
@@ -771,7 +778,7 @@ function rmSend(k){var m=SC[k];if(m.busy||!token)return;m.busy=1;m.dirty=0;var w
 setInterval(function(){if(!token||!D||!WHO)return;Object.keys(pend()).forEach(function(k){mine(k);if(SC[k].dirty&&!SC[k].busy&&!SC[k].t)rmSend(k)})},15000);
 function rmSaid(k){var e=document.getElementById('rs-'+k),m=SC[k];if(e){e.textContent=m.bad?'Not sent yet. It is safe here, and I try again.':m.dirty||m.busy?'Saving':m.had?'Saved':'';e.className='rsv'+(m.bad?' maybe':'')}}
 
-function rmFacts(k){if(extra[k]||rmFacts[k])return;rmFacts[k]=1;call('getPerson',token,k).then(function(x){extra[k]=x;if(inRoom())rmDraw(k)}).catch(function(e){rmFacts[k]=0;fail(e)})}
+function rmFacts(k){if(extra[k]||rmFacts[k])return;rmFacts[k]=1;call('getPerson',token,k).then(function(x){extra[k]=x;rmFacts[k]=0;if(inRoom())rmDraw(k)}).catch(function(e){rmFacts[k]=0;fail(e)})}
 function rmDraw(k,force){var p=D&&D.people.filter(function(x){return x.key===k})[0],o=document.getElementById('rm-'+k);if(p&&o&&(force||!(document.activeElement&&document.activeElement.tagName==='TEXTAREA'&&o.contains(document.activeElement))))o.replaceWith(rmCard(p))}
 function rmOpen(k){var was=ROOM.open;ROOM.open=was===k?'':k;if(was)rmDraw(was,1);rmDraw(k,1);rmRes();if(ROOM.open){rmFacts(k);var o=document.getElementById('rm-'+k),y=o.getBoundingClientRect().top;if(y<70||y>innerHeight*.45)window.scrollTo(0,window.scrollY+y-84)}}
 function rmCard(p){var k=p.key,m=mine(k),on=ROOM.open===k,t=sum(m.s),a=extra[k]&&extra[k].an,li=el('li',{id:'rm-'+k,cls:'rc'+(on?' on':'')+(m.here?'':' away')});
@@ -845,7 +852,7 @@ function take(r,force){okAt=Date.now();skew=r.now-okAt;T.pc=r.pc;if(r.rev===rev&
  var was=D,d=JSON.parse(r.json),msg=[];fresh={};
  if(was){var old={};was.people.forEach(function(p){old[p.key]=p.st+!!p.form+(p.iv?p.iv.status+p.iv.result:'')+p.said});
   d.people.forEach(function(p){if(old[p.key]!==p.st+!!p.form+(p.iv?p.iv.status+p.iv.result:'')+p.said){fresh[p.key]=1;extra[p.key]=null;msg.push(p.name)}})}
- D=d;rev=r.rev;
+ storyNew(d);D=d;rev=r.rev;
  var t=document.activeElement&&/^(TEXTAREA|SELECT)$/.test(document.activeElement.tagName);
  var sn=sayNews(was,d);if(!(t&&!force))render(true);loadPhotos();if(view&&view[0]!=='~')loadPerson(view);
  if(sn[0]){toast('Mr Yap wrote a comment');if(V.alerts&&!V.on)speak(['new_3'])}else if(sn[1])toast('Sarah answered a comment');
