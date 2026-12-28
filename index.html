@@ -376,6 +376,9 @@ dt{color:var(--mute)}dd{overflow-wrap:anywhere;font-weight:600}
 @media(max-width:899px){.pr{grid-template-columns:68px auto minmax(0,1fr)}.pb{grid-column:1/-1}.pb .psel{flex:1 1 auto;min-width:0}.pset{grid-template-columns:1fr}}
 @media(max-width:599px){.rgo{flex:1 0 100%}.pcn{gap:6px}.pcn>div{font-size:15px;padding:8px 4px}.pg{padding:12px 10px}.pb{gap:6px}.pb .btn{padding:4px 9px;font-size:16px}.pb .up{width:44px}.ivo .btn{flex-basis:80px}}
 .stp{border-top:1px solid var(--line);margin-top:10px;background:none!important;border-radius:0;box-shadow:none!important}.stp summary{min-height:52px;display:flex;align-items:center;gap:12px;font-size:18px;font-weight:600;cursor:pointer}.stp .body{padding:2px 0 14px}.stp .body p{margin:0 0 12px;font-size:18px;line-height:1.55;overflow-wrap:anywhere}.stn{margin-top:12px;font-size:15px}
+/* who came, and the split by chance */
+.ar{grid-template-columns:auto minmax(0,1fr) auto}.ar .pnm b{display:block;font:600 18px/1.25 var(--hud);overflow-wrap:anywhere}.ar .btn{min-height:56px;min-width:104px;font-weight:700}.mix{flex-wrap:wrap}.mix>div:first-child{flex:1 1 240px;min-width:0}.mixb{display:flex;gap:10px}.mix .btn{min-height:56px}.mix .btn:disabled{opacity:.45}
+@media(max-width:899px){.ar{grid-template-columns:auto minmax(0,1fr)}.ar .btn{flex:1 1 0}.mix>.btn,.mixb{flex:1 0 100%}.mixb .btn{flex:1 1 0}}
 :root{--rin:var(--in);--rok:var(--grn);--rmb:var(--amb);--rfl:var(--pbg);--rft:var(--go);--rgo:var(--go)}
 .sayb.rmt b{color:var(--grn)}
 </style>
@@ -733,7 +736,7 @@ function ini(p){var s=short(p).split(' '),w=p.name.split(/\s+/);return ((s[0]||'
 var PH={};
 function loadPhotos(){var v='v'+(D.ph||'');if(loadPhotos.on===v)return;loadPhotos.on=v;call('getPhotos',token).then(function(x){PH=x||{};if(D&&view!=='lock')render(true)}).catch(function(){loadPhotos.on=''})} /* again when a new photo came in */
 /* a page that stays open takes the new version by itself: only on the first screen, when nobody is typing or listening */
-var BUILD='f98eceb61bc0';function newer(){if(document.hidden||!token||!D||view||V.on||!store.get())return;var a=document.activeElement;if(a&&/^(INPUT|TEXTAREA)$/.test(a.tagName))return;
+var BUILD='bfb95ec25101';function newer(){if(document.hidden||!token||!D||view||V.on||!store.get())return;var a=document.activeElement;if(a&&/^(INPUT|TEXTAREA)$/.test(a.tagName))return;
  fetch('ver.txt?'+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():''}).then(function(t){t=t.trim();if(!/^[0-9a-f]{12}$/.test(t)||t===BUILD)return;try{if(sessionStorage.getItem('pbg_ver')===t)return;sessionStorage.setItem('pbg_ver',t)}catch(e){return}location.reload()}).catch(function(){})}
 setInterval(newer,300000);document.addEventListener('visibilitychange',newer);
 function pic(p,big){var g=grade(p),u=PH[p.id];return el('span',{cls:'av'+(big?' big':'')+(comes(p)?' on':'')},u?el('img',{src:u,alt:''}):ini(p),g?el('i',{cls:'gr '+g.g},g.g):null)}
@@ -934,25 +937,32 @@ var ROOM={at:0,open:'',end:0,tab:'',all:false},SC={};
 function inRoom(){return view==='~room'||(IV&&view===null)}
 /* the plan of one interview day: who interviews whom, the times, who is here. Saved for everybody by arrange() in Code.js */
 function rmX(){return rmPick(rmDates())}
-function pl(x){x=x||rmX();var a=D.plan=D.plan||{};if(!x)return{};var p=a[x.at]=a[x.at]||{};return p.d&&WHO!=='Keith'?{h:p.h,b:p.b,m:p.m,d:1}:p}
+function pl(x){x=x||rmX();var a=D.plan=D.plan||{};if(!x)return{};var p=a[x.at]=a[x.at]||{};p.h=p.h||{};return p.d&&WHO!=='Keith'?{h:p.h,b:p.b,m:p.m,d:1}:p}
 function closed(){return !!pl().d&&WHO!=='Keith'} /* a draft: only Keith sees the names and times until Keith shares it */
 function whoOf(k){return (pl().w||{})[k]||''}
 function att(k){return (pl().h||{})[k]}
 function rmPlan(){ /* the same rule as slot_() in Code.js */
  var x=rmX(),p=pl(x),o=p.o||[],pos=function(q){return o.indexOf(q.key)+1||999},b=p.b||15,r={b:b,q:{},t:{},none:[],away:[]};
- (D.ivers||[]).forEach(function(i){r.q[i]=[]});x.come.forEach(function(q){var w=whoOf(q.key),h=att(q.key);if(!r.q[w])r.none.push(q);else if(h&&!h.t)r.away.push(q);else r.q[w].push(q)});
+ (D.ivers||[]).forEach(function(i){r.q[i]=[]});x.come.forEach(function(q){var w=whoOf(q.key),h=att(q.key);if(h&&!h.t)r.away.push(q);else if(!r.q[w])r.none.push(q);else r.q[w].push(q)});
  var most=1;Object.keys(r.q).forEach(function(i){r.q[i].sort(function(a,c){return pos(a)-pos(c)});most=Math.max(most,r.q[i].length)});
  r.most=most;r.m=p.m||Math.max(5,Math.min(10,Math.floor((60-b)/most)));r.end=x.at+(b+most*r.m)*6e4;
  Object.keys(r.q).forEach(function(i){r.q[i].forEach(function(q,n){r.t[q.key]=x.at+(b+n*r.m)*6e4})});return r}
 var ARR={n:0,q:Promise.resolve()};
 function arrange(c){var x=rmX(),p=pl(x),at=String(x.at);p.w=p.w||{};p.h=p.h||{};
  Object.keys(c.w||{}).forEach(function(k){if(c.w[k])p.w[k]=c.w[k];else delete p.w[k]});Object.keys(c.h||{}).forEach(function(k){if(c.h[k]===null)delete p.h[k];else p.h[k]={t:c.h[k]?Date.now()+skew:0,by:WHO}});
- if(c.o)p.o=c.o;if(c.b!==undefined)p.b=c.b;if(c.m!==undefined)p.m=c.m;if(c.s!==undefined)p.s=c.s;if(c.d!==undefined)p.d=c.d;ARR.n++;ARR.bad=0;render(true);
+ if(c.o)p.o=c.o;if(c.b!==undefined)p.b=c.b;if(c.m!==undefined)p.m=c.m;if(c.s!==undefined)p.s=c.s;if(c.d!==undefined)p.d=c.d;if(p.r&&!c.r)late(c.h);ARR.n++;ARR.bad=0;render(true);
  ARR.q=ARR.q.then(function(){return call('arrange',token,at,c,WHO)}).then(function(v){ARR.n--;if(!ARR.n&&D){(D.plan=D.plan||{})[at]=v;ARR.ok=Date.now();if(inRoom())render(true)}}).catch(function(e){ARR.n--;if(!fail(e)){ARR.bad=1;toast('Not saved. Please check the internet and try again.');if(inRoom())render(true)}})}
 /* a change that is still on its way is not overwritten by the live update */
 var take0=take;take=function(r,force){if((ARR.n||ARR.ok&&r.now-skew<ARR.ok+500)&&D&&r.rev!==rev){var d=JSON.parse(r.json);d.plan=D.plan;r={now:r.now,pc:r.pc,rev:r.rev,json:JSON.stringify(d)}}take0(r,force)};
 function order(){var p=pl(),x=rmX(),r=rmPlan(),o=(p.o||[]).filter(function(k){return x.come.some(function(q){return q.key===k})});Object.keys(r.q).forEach(function(i){r.q[i].forEach(function(q){if(o.indexOf(q.key)<0)o.push(q.key)})});r.away.forEach(function(q){if(o.indexOf(q.key)<0)o.push(q.key)});return o}
 function give(k,i){var o=order().filter(function(x){return x!==k});if(i)o.push(k);var w={};w[k]=i;arrange({w:w,o:o})}
+/* the split by chance is made by random_() in Code.js, only with the people who are here. Somebody who comes later goes to the interviewer with the fewest people (late_() there) */
+function late(h){Object.keys(h||{}).forEach(function(k){if(!h[k]||whoOf(k))return;var r=rmPlan(),o=order(),i=(D.ivers||[]).slice().sort(function(a,b){return r.q[a].length-r.q[b].length})[0];if(i){pl().w[k]=i;pl().o=o.filter(function(x){return x!==k}).concat(k)}})}
+function chance(n,un){var p=pl(),had=Object.keys(p.w||{}).length;if(WHO!=='Keith')return null;
+ if(ROOM.mix&&n)return el('div',{cls:'pshow draft mix'},el('div',{},el('b',{},'Split '+n+(n===1?' person':' people')+' now?'),el('span',{},(un?un+' not marked yet. They stay out until you tap Here. ':'')+(p.r?'Everybody gets a new interviewer and time.':had?'This replaces the split you have now.':'')+' All four of you see it at once.')),el('div',{cls:'mixb'},btn('Yes, split',function(){ROOM.mix=0;ROOM.tab='plan';arrange({r:1})},'btn go'),btn('Cancel',function(){ROOM.mix=0;render(true)},'btn')));
+ return el('div',{cls:'pshow mix'},el('div',{},el('b',{},p.r?'Split again':'Split randomly'),el('span',{},n?'Only the '+n+' marked Here, shared evenly.':'First tap Here for the people who came.')),btn(p.r?'Split again':'Split randomly',function(){ROOM.mix=1;render(true)},p.r?'btn':'btn go',{disabled:!n||ARR.n>0}))}
+/* who came: the first thing before the split, for all four */
+function aRow(q){var k=q.key,a=att(k);return el('li',{cls:'pr ar'+(a&&!a.t?' away':'')},pic(q),el('span',{cls:'pnm'},el('b',{},q.name),a?el('small',{cls:a.t?'form':'maybe'},hereText(k)):el('small',{},'Not marked')),el('div',{cls:'pb'},btn('Here',function(){here(k,1)},'btn',{'aria-pressed':String(!!(a&&a.t)),'aria-label':q.name+' is here'}),btn('Not here',function(){here(k,0)},'btn no',{'aria-pressed':String(!!(a&&!a.t)),'aria-label':q.name+' is not here'})))}
 function split(){var r=rmPlan(),o=order(),w={},n={},l=(D.ivers||[]);l.forEach(function(i){n[i]=r.q[i].length});
  rmList().filter(function(q){return r.none.indexOf(q)>=0}).forEach(function(q){var i=l.slice().sort(function(a,b){return n[a]-n[b]})[0];w[q.key]=i;n[i]++;o.push(q.key)});arrange({w:w,o:o})}
 function earlier(k){var q=rmPlan().q[whoOf(k)],i=q.map(function(x){return x.key}).indexOf(k),o=order();if(i<1)return;var a=o.indexOf(k),b=o.indexOf(q[i-1].key);o[a]=o[b];o[b]=k;arrange({o:o})}
@@ -971,18 +981,21 @@ function step(n,v,unit,f,lo,hi,by){return el('div',{cls:'pst'},el('span',{},n),e
 function pRow(q,r,i,n){var k=q.key,a=att(k),s=el('select',{cls:'psel','aria-label':'Who interviews '+q.name,on:{change:function(){give(k,s.value)}}},el('option',{value:''},'Choose'),(D.ivers||[]).map(function(x){return el('option',{value:x,selected:x===i},x)}));
  return el('li',{cls:'pr'+(a&&!a.t?' away':'')},el('b',{cls:'ptm'},r.t[k]?hm2(r.t[k]):'–'),pic(q),el('span',{cls:'pnm'},btn(q.name,function(){openPerson(k)},'pn'),a?el('small',{cls:a.t?'form':'maybe'},hereText(k)):q.form?null:el('small',{},'No form yet')),
   el('div',{cls:'pb'},s,btn('Here',function(){here(k,1)},'btn',{'aria-pressed':String(!!(a&&a.t)),'aria-label':q.name+' is here'}),btn('Not here',function(){here(k,0)},'btn no',{'aria-pressed':String(!!(a&&!a.t)),'aria-label':q.name+' is not here'}),btn('↑',function(){earlier(k)},'btn up',{disabled:!(n>0),'aria-label':q.name+' earlier'})))}
-function planView(){if(closed())return el('p',{cls:'pshow'},'Keith is preparing the plan. The names and times will be here when Keith shares them.');var x=rmX(),r=rmPlan(),p=pl(x),h=x.come.filter(function(q){var a=att(q.key);return a&&a.t}).length,no=x.come.filter(function(q){var a=att(q.key);return a&&!a.t}).length;
- return el('div',{cls:'plan'},
+function planView(){var x=rmX(),r=rmPlan(),p=pl(x),h=x.come.filter(function(q){var a=att(q.key);return a&&a.t}).length,no=x.come.filter(function(q){var a=att(q.key);return a&&!a.t}).length;
+ var first=!p.r&&(p.d||!Object.keys(p.w||{}).length),un=x.come.length-h-no,said=el('p',{cls:'rsv',role:'status'},ARR.n?'Saving':ARR.bad?'Not saved':ARR.ok?'Saved for everybody':'');
+ var top=el('div',{cls:'pcn'},[[x.come.length,'coming'],[h,'here'],[no,'not here'],[un,'not seen yet']].map(function(c){return el('div',{},el('b',{},c[0]),c[1])}));
+ if(first&&(WHO!=='Keith'||!ROOM.hand))return el('div',{cls:'plan'},top,el('section',{cls:'pg'},el('div',{cls:'ph'},el('h2',{},'Who came?'),el('span',{},'One tap each. All four of you see it.')),el('ul',{},x.come.slice().sort(function(a,b){return a.name<b.name?-1:1}).map(aRow))),
+  chance(h,un)||el('p',{cls:'pshow'},'Keith splits the people after this. Your own names and times then come up here.'),WHO==='Keith'?btn(p.d?'See the draft split instead':'Choose by hand instead',function(){ROOM.hand=1;render(true)},'pln'):null,said);
+ return el('div',{cls:'plan'},first?btn('‹ Back to who came',function(){ROOM.hand=0;render(true)},'pln'):null,
   p.d?el('div',{cls:'pshow draft'},el('div',{},el('b',{},'Draft. Only you can see this plan.'),el('span',{},'Mr Yap and the interviewers see it after you share it.')),btn('Share it',function(){arrange({d:false})},'btn go')):null,
-  el('div',{cls:'pcn'},[[x.come.length,'coming'],[h,'here'],[no,'not here'],[x.come.length-h-no,'not seen yet']].map(function(c){return el('div',{},el('b',{},c[0]),c[1])})),
+  top,
   el('div',{cls:'pset'},step('PBG briefing',r.b,'min',function(v){arrange({b:v})},5,40,5),step('Each person',r.m,'min',function(v){arrange({m:v})},5,10,1),el('p',{},hm(x.at)+' briefing, interviews '+hm2(x.at+r.b*6e4)+' to '+hm2(r.end)+'.',r.end>x.at+36e5?el('b',{cls:'maybe'},' '+Math.round((r.end-x.at-36e5)/6e4)+' minutes over the hour.'):null,p.m?btn('Fit the time for me',function(){arrange({m:0})},'pln'):null)),
-  r.none.length?el('section',{cls:'pg none'},el('div',{cls:'ph'},el('h2',{},'Nobody chosen yet: '+r.none.length),btn('Split them for me',split,'btn go')),el('ul',{},r.none.map(function(q){return pRow(q,r,'',0)}))):null,
+  r.none.length?el('section',{cls:'pg none'},el('div',{cls:'ph'},el('h2',{},(p.r?'Not seen yet: ':'Nobody chosen yet: ')+r.none.length),p.r?el('span',{},'Tap Here when they come. They go to the one with the fewest people.'):btn('Split them for me',split,'btn go')),el('ul',{},r.none.map(function(q){return pRow(q,r,'',0)}))):null,
   (D.ivers||[]).map(function(i){return el('section',{cls:'pg'},el('div',{cls:'ph'},el('h2',{},i===WHO?i+' (you)':i),el('span',{},r.q[i].length+(r.q[i].length===1?' person':' people')),roomLink(i)&&!over(x.at)?go(roomLink(i),i===WHO?'Open my room':'Open room'):null),
    r.q[i].length?el('ul',{},r.q[i].map(function(q,n){return pRow(q,r,i,n)})):el('p',{cls:'mute'},'Nobody yet. Choose this name next to a candidate.'))}),
   r.away.length?el('section',{cls:'pg'},el('div',{cls:'ph'},el('h2',{},'Not here')),el('ul',{},r.away.map(function(q){return pRow(q,r,whoOf(q.key),0)}))):null,
   p.d?null:el('div',{cls:'pshow'},el('div',{},el('b',{},'Candidates can see their time and interviewer'),el('span',{},p.s?'Yes. It is on the link each candidate gets.':'No. Turn it on when the plan is final.')),btn(p.s?'On':'Off',function(){arrange({s:!p.s})},'btn'+(p.s?' yes':''),{'aria-pressed':String(!!p.s)})),
-  WHO==='Keith'&&!IV?linkBox():null,
-  el('p',{cls:'rsv',role:'status'},ARR.n?'Saving':ARR.bad?'Not saved':ARR.ok?'Saved for everybody':''))}
+  first?null:chance(h,un),WHO==='Keith'&&!IV?linkBox():null,said)}
 
 /* the interview form: the questions come from the hidden "Plan" tab, row "form" */
 function rmForm(p,m){var q=D.ivq||[];if(!q.length)return null;m.f=m.f||{};var set=function(i,v){m.f[i]=v;rmPut(p.key)};
@@ -1050,7 +1063,7 @@ function rmResult(){var r=rmRank(),l=rmList(),x=rmPick(rmDates()),d=fmt(x.at,{we
 function rmRes(){var o=document.getElementById('rmres'),c=document.getElementById('rmn');if(o)o.replaceWith(rmResult());if(c)c.textContent=rmCount()}
 function rmCount(){var l=rmShown(),m=l.filter(function(p){return mine(p.key).v}).length,a=l.filter(function(p){return !mine(p.key).here}).length;return m+' of '+(l.length-a)+' marked'+(a?', '+a+' not here':'')}
 function roomView(){var l=rmDates(),x=rmPick(l);if(!x)return el('p',{cls:'empty'},'No interview date yet');
- var link=(D.meet||{})[x.at],ok=LINKOK.test(link||''),live=x.at-9e5<Date.now()+skew,tab=ROOM.tab||(live||IV&&rmMine().length?'ask':'plan'),my=rmMine(),room=roomLink(WHO);
+ var link=(D.meet||{})[x.at],ok=LINKOK.test(link||''),live=x.at-9e5<Date.now()+skew,tab=ROOM.tab||(over(x.at)||(live||IV)&&!pl(x).d&&rmMine().length?'ask':'plan'),my=rmMine(),room=roomLink(WHO);
  (my.length?my:rmList()).forEach(function(p,i){setTimeout(function(){if(inRoom())rmFacts(p.key)},400+i*900)});setTimeout(rmTick,0);
  return[l.length>1?el('div',{cls:'rtab',role:'group','aria-label':'Which interview'},l.map(function(d){return btn([el('b',{},fmt(d.at,{weekday:'short',day:'numeric',month:'short'}).replace(',','')),hm(d.at)+', '+d.come.length+(d.come.length===1?' person':' people')],function(){ROOM.at=d.at;ROOM.open='';render()},'btn',{'aria-pressed':String(d===x)})})):null,
   el('div',{cls:'rtop'},el('div',{},el('strong',{id:'rmt'}),el('span',{id:'rmn'},rmCount())),over(x.at)?null:el('div',{cls:'rgo'},ok?go(link,'Main meeting','go'):null,room?go(room,'My room'):null)),
