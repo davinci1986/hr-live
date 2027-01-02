@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="referrer" content="no-referrer">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#071a3a"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Ask Sarah"><link rel="apple-touch-icon" href="icon.png"><link rel="icon" href="icon.png"><title>Ask Sarah</title><!-- deaa73c7213c -->
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#071a3a"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Ask Sarah"><link rel="apple-touch-icon" href="icon.png"><link rel="icon" href="icon.png"><title>Ask Sarah</title><!-- 87867287b486 -->
 <style>
 :root{--navy:#071a3a;--navy2:#0d2c5e;--red:#c8131c;--red2:#a30f17;--gold:#e0b04a;--ink:#16202f;--soft:#56616f;--line:#d9dee6;--bg:#eef1f6;--card:#fff}
 *{box-sizing:border-box}[hidden]{display:none!important}
@@ -154,7 +154,7 @@ function home(sent){hush();open='';top();var l=D.jobs.slice().sort(function(a,b)
  var urgent=now.some(need);if(form.k&&(form.k==='talk'||FLOW[form.k]))return put([wizard()]);put(urgent?[ok,wrapTop(list),tiles(),guide()]:[ok,tiles(),list,guide()])}
 function wrapTop(l){l.className='card';return l}
 function guide(){var d=el('details'),t=el('div','ten');d.append(el('summary','','How to work with Sarah'));
- d.append(el('p','one','Talk to Sarah like you order kopi. "Kopi" is not enough. "Kopi O kosong, one, tapau" is clear.'),el('p','','So say three things: what you want, who it is for, and when you need it.'));
+ d.append(el('p','one','Talk to Sarah like you order kopi. "Kopi" is not enough. "Kopi O kosong, one, tapau" is clear.'),el('p','','Say three things. Why: the reason. What: the thing you want. How: the way you want it, and when.'));
  [['10%','You say clearly what you want.'],['80%','Sarah does the work.'],['10%','You check it, then say good or change it.']].forEach(function(x){var r=el('div');r.append(el('strong','',x[0]),el('span','',x[1]));t.append(r)});d.append(t,el('h3','','Try one of these'));
  ['Show me 20 people in Penang with sales experience from our resumes. I want to see the list first.','Write a WhatsApp message in Malay that explains our business affiliate gig. Friendly and short. Show me first.','Who has not replied yet, and what should I do about it today?'].forEach(function(x){var p=el('div','ex good');p.append(el('span','',x),btn('lk','Use this',function(){form={k:'talk',n:0,a:[x],id:''};save();home();window.scrollTo({top:0})}));p.lastChild.style.color='var(--navy)';d.append(p)});
  d.append(el('h3','','Good to know'),el('p','','Nothing goes to other people before you say yes, if you choose "Show me first". You cannot break anything here. If you are not sure, just ask.'));return d}
