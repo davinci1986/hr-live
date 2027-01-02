@@ -386,7 +386,7 @@ function ini(p){var s=short(p).split(' '),w=p.name.split(/\s+/);return ((s[0]||'
 var PH={};
 function loadPhotos(){var v='v'+(D.ph||'');if(loadPhotos.on===v)return;loadPhotos.on=v;call('getPhotos',token).then(function(x){PH=x||{};if(D&&view!=='lock')render(true)}).catch(function(){loadPhotos.on=''})} /* again when a new photo came in */
 /* a page that stays open takes the new version by itself: only on the first screen, when nobody is typing or listening */
-var BUILD='87adccc11ec3';function newer(){if(document.hidden||!token||!D||view||V.on||!store.get())return;var a=document.activeElement;if(a&&/^(INPUT|TEXTAREA)$/.test(a.tagName))return;
+var BUILD='e4ef53c0a8ac';function newer(){if(document.hidden||!token||!D||view||V.on||!store.get())return;var a=document.activeElement;if(a&&/^(INPUT|TEXTAREA)$/.test(a.tagName))return;
  fetch('ver.txt?'+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():''}).then(function(t){t=t.trim();if(!/^[0-9a-f]{12}$/.test(t)||t===BUILD)return;try{if(sessionStorage.getItem('pbg_ver')===t)return;sessionStorage.setItem('pbg_ver',t)}catch(e){return}location.reload()}).catch(function(){})}
 setInterval(newer,300000);document.addEventListener('visibilitychange',newer);
 function pic(p,big){var g=grade(p),u=PH[p.id];return el('span',{cls:'av'+(big?' big':'')+(comes(p)?' on':'')},u?el('img',{src:u,alt:''}):ini(p),g?el('i',{cls:'gr '+g.g},g.g):null)}
@@ -508,7 +508,7 @@ var FGRP=[['late','Late'],['today','Today'],['week','Next 7 days'],['later','Lat
 function fuN(g){return fuAll().filter(function(x){return fuG(x)===g}).length}
 function fuPpl(){return D.people.filter(STEP.short[1])}
 /* the next meeting with a shortlisted person, for the first screen when no interview is ahead */
-function nextMeet(){var now=Date.now()+skew,l=fuL().filter(function(x){return x.a==='Job sampling'&&x.t&&x.s!=='Done'&&x.d+72e5>now}).sort(function(a,b){return a.d-b.d});if(!l.length)return null;l=l.filter(function(x){return dayNo(x.d)===dayNo(l[0].d)});
+function nextMeet(){var now=Date.now()+skew,l=fuL().filter(function(x){return x.a==='Job sampling'&&x.t&&x.s!=='Done'&&x.d+72e5>now&&/visit|meeting|interview/i.test(x.w)}).sort(function(a,b){return a.d-b.d});if(!l.length)return null;l=l.filter(function(x){return dayNo(x.d)===dayNo(l[0].d)});
  var ks=[];l.forEach(function(x){if(ks.indexOf(x.k)<0)ks.push(x.k)});var nm=l[0].w.split(/[:,]/)[0];return{at:l[0].d,name:l.every(function(x){return x.w.split(/[:,]/)[0]===nm})?nm:'Meetings',meet:1,l:D.people.filter(function(p){return ks.indexOf(p.key)>=0}),time:l.map(function(x){return hm(x.d)}).filter(function(x,i,a){return a.indexOf(x)===i}).join(' and ')}}
 function nextUp(){return nextSecond()||nextMeet()}
 
@@ -791,7 +791,7 @@ function home(){
  var top=Math.max(1,n('replied')),go=function(k){return function(){setFilter(k);FX.lock(document.getElementById('people'));if(window.innerWidth<760)document.getElementById('people').scrollIntoView({behavior:'smooth'})}};
  return[topBar(),el('div',{cls:'home'+(T.booted?'':' boot')},
   el('section',{cls:'col c1'},dockEl(),
-   el('div',{cls:'pane pi'},el('h2',{},'Next interview'),iv.at?[el('p',{cls:'count',id:'cd'}),el('p',{},iv.title),el('p',{cls:'mute'},iv.place),rmTile('rtile')]:(function(x){return x?[el('p',{style:'margin-top:8px'},el('b',{},x.name+', '+ivDay(x.at).rel+', '+x.time)),el('p',{},x.l.map(short).join(', '))]:el('p',{cls:'mute',style:'margin-top:8px'},'No interview is scheduled.')})(nextUp()),second_(),iv.at?sessions():null)),
+   el('div',{cls:'pane pi'},el('h2',{},!iv.at&&(nextUp()||{}).meet?'Next meeting':'Next interview'),iv.at?[el('p',{cls:'count',id:'cd'}),el('p',{},iv.title),el('p',{cls:'mute'},iv.place),rmTile('rtile')]:(function(x){return x?[el('p',{style:'margin-top:8px'},el('b',{},x.name+', '+ivDay(x.at).rel+', '+x.time)),el('p',{},x.l.map(short).join(', '))]:el('p',{cls:'mute',style:'margin-top:8px'},'No interview is scheduled.')})(nextUp()),second_(),iv.at?sessions():null)),
   el('section',{cls:'col c2'},
    el('div',{cls:'strip'+(n('second')?' s8':''),role:'group','aria-label':'Hiring steps'},['replied','yes','form'].concat(n('short')?[]:'invited','confirmed',n('second')?'second':[],'final',n('short')?'short':[],'hired').map(function(k){return btn([el('span',{},STEP[k][0]),el('b',{},n(k)),el('i',{style:'width:'+Math.round(Math.min(1,n(k)/top)*100)+'%'})],go(k),'',{'aria-pressed':String(filter===k)})})),
    el('div',{cls:'pane pf'},el('h2',{},'FUFT: follow up, follow through'),fuTile('rtile'),fuPeople()),
